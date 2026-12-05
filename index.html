@@ -5,11 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Bán Hàng - Đồng Giá</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
     <script>
         tailwind.config = { theme: { extend: { colors: { primary: '#4F46E5', success: '#10B981', warning: '#F59E0B', danger: '#EF4444' } } } }
     </script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
+        body { font-family: 'Inter', sans-serif; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         input, select, textarea { font-size: 16px !important; }
@@ -17,6 +21,7 @@
         .loading-overlay { position: fixed; inset: 0; background: rgba(255,255,255,0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 9999; }
         .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
         .tap-highlight-none { -webkit-tap-highlight-color: transparent; }
+        #editor-canvas { touch-action: none; }
     </style>
 </head>
 <body class="h-full flex flex-col overflow-hidden text-slate-800 font-sans tap-highlight-none select-none">
@@ -38,15 +43,30 @@
                 </div>
             </div>
         </div>
-        <button onclick="resetAllSelections()" class="p-2.5 bg-white/15 hover:bg-white/25 active:scale-95 rounded-xl transition shrink-0" title="Tạo mới">
+        <button id="header-reset-btn" onclick="resetAllSelections()" class="p-2.5 bg-white/15 hover:bg-white/25 active:scale-95 rounded-xl transition shrink-0" title="Tạo mới">
             <i data-lucide="refresh-ccw" class="w-5 h-5"></i>
         </button>
     </header>
 
-    <div id="toast-container" class="fixed top-20 right-4 left-4 z-50 flex flex-col space-y-2 pointer-events-none items-end"></div>
+    <!-- THANH CHUYỂN TAB CHỨC NĂNG -->
+    <nav class="bg-white border-b border-slate-200 px-3 py-2 shrink-0 z-10 shadow-sm">
+        <div class="max-w-lg mx-auto grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+            <button type="button" id="tab-btn-pos" onclick="switchMainTab('pos')" class="py-2 px-3 rounded-lg bg-white text-indigo-600 shadow-sm font-black text-xs sm:text-sm flex items-center justify-center space-x-1.5 transition">
+                <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                <span>Bán Hàng</span>
+            </button>
+            <button type="button" id="tab-btn-ig" onclick="switchMainTab('ig')" class="py-2 px-3 rounded-lg text-slate-500 hover:text-slate-800 font-bold text-xs sm:text-sm flex items-center justify-center space-x-1.5 transition">
+                <i data-lucide="image-plus" class="w-4 h-4"></i>
+                <span>Chỉnh Sửa Ảnh</span>
+            </button>
+        </div>
+    </nav>
 
-    <main class="flex-1 overflow-y-auto bg-slate-100 relative pb-10 no-scrollbar">
-        <section class="p-3.5 space-y-3.5 max-w-lg mx-auto block">
+    <div id="toast-container" class="fixed top-28 right-4 left-4 z-50 flex flex-col space-y-2 pointer-events-none items-end"></div>
+
+    <main id="main-scroll-container" class="flex-1 overflow-y-auto bg-slate-100 relative pb-10 no-scrollbar">
+        <!-- TAB 1: BÁN HÀNG -->
+        <section id="view-tab-pos" class="p-3.5 space-y-3.5 max-w-lg mx-auto block">
             
             <form id="form-ban-giay" onsubmit="submitBanGiay(event)" class="space-y-3.5">
                 
@@ -170,7 +190,150 @@
                 </div>
             </form>
         </section>
+
+        <!-- TAB 2: CHỈNH SỬA ẢNH INSTAGRAM 1080x1350 -->
+        <section id="view-tab-ig" class="hidden p-3.5 sm:p-6 max-w-4xl mx-auto space-y-4">
+            <!-- Header công cụ ảnh -->
+            <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 flex items-center justify-center text-white font-black text-sm shadow">
+                        IG
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-sm sm:text-base leading-tight text-slate-900">Tạo Ảnh Giày IG (1080×1350)</h2>
+                        <p class="text-[11px] text-slate-500">Chuẩn tỷ lệ 4:5 • Cắt nét & gắn thẻ Size/Giá</p>
+                    </div>
+                </div>
+                <label for="ig-image-upload" class="cursor-pointer bg-slate-900 hover:bg-slate-800 active:scale-95 transition text-white text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl shadow-sm flex items-center gap-1.5">
+                    <i data-lucide="image" class="w-4 h-4"></i>
+                    <span>Chọn ảnh</span>
+                </label>
+                <input type="file" id="ig-image-upload" accept="image/*" class="hidden">
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <!-- Cột trái: Khung xem trước Canvas -->
+                <div class="lg:col-span-6 flex flex-col items-center">
+                    <div class="w-full max-w-[380px] bg-white p-2.5 rounded-2xl shadow-md border border-slate-200/80">
+                        <div class="relative w-full aspect-[4/5] rounded-xl overflow-hidden bg-slate-200 select-none">
+                            <canvas id="editor-canvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+                            
+                            <!-- Trạng thái chưa chọn ảnh -->
+                            <div id="ig-empty-state" onclick="document.getElementById('ig-image-upload').click()" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-100/90 text-center p-6 cursor-pointer hover:bg-slate-200/70 transition">
+                                <div class="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center mb-3 text-slate-400">
+                                    <i data-lucide="plus" class="w-7 h-7"></i>
+                                </div>
+                                <p class="font-bold text-slate-700 text-sm">Chưa có ảnh giày</p>
+                                <p class="text-xs text-slate-500 mt-1">Chạm vào đây hoặc nút "Chọn ảnh" để tải ảnh lên</p>
+                            </div>
+                        </div>
+
+                        <!-- Thanh thu phóng & căn giữa -->
+                        <div class="mt-3 px-1 flex items-center gap-3">
+                            <span class="text-xs font-semibold text-slate-500 whitespace-nowrap">Thu phóng</span>
+                            <input type="range" id="ig-zoom-slider" min="0.5" max="3" step="0.01" value="1" class="w-full accent-slate-900 cursor-pointer h-1.5 bg-slate-200 rounded-lg">
+                            <button type="button" id="ig-reset-pos-btn" class="text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-lg transition whitespace-nowrap">
+                                Căn giữa
+                            </button>
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-2 text-center">Mẹo: Kéo trực tiếp trên ảnh để căn chỉnh đôi giày vào giữa khung</p>
+                </div>
+
+                <!-- Cột phải: Bảng điều khiển Size, Giá & Xuất ảnh -->
+                <div class="lg:col-span-6 space-y-4">
+                    <!-- Card 1: Size & Tự động tính giá -->
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-slate-900 text-sm sm:text-base">1. Chọn Size & Tự Động Tính Giá</h3>
+                            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Tự động điền giá</span>
+                        </div>
+
+                        <!-- Nút chọn nhanh size -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 mb-2">Chọn nhanh size phổ biến:</label>
+                            <div class="grid grid-cols-6 gap-1.5" id="ig-quick-sizes"></div>
+                        </div>
+
+                        <!-- Nhập Size & Nhãn -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="ig-size-input" class="block text-xs font-semibold text-slate-700 mb-1">Số Size (VD: 36.5, 38, 41...)</label>
+                                <input type="text" id="ig-size-input" value="36.5" placeholder="Nhập size..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 outline-none font-bold text-slate-900 text-base">
+                            </div>
+                            <div>
+                                <label for="ig-badge-input" class="block text-xs font-semibold text-slate-700 mb-1">Nhãn góc trên (tắt mặc định)</label>
+                                <input type="text" id="ig-badge-input" value="" placeholder="Nhập nếu muốn thêm nhãn..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 outline-none font-semibold text-slate-900 text-sm">
+                            </div>
+                        </div>
+
+                        <!-- Dòng cam kết -->
+                        <div>
+                            <label for="ig-shop-name-input" class="block text-xs font-semibold text-slate-700 mb-1">Dòng cam kết / mô tả hiển thị</label>
+                            <input type="text" id="ig-shop-name-input" value="Cam kết chính hãng 100%" placeholder="Nhập dòng cam kết..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 outline-none font-semibold text-slate-800 text-sm">
+                        </div>
+
+                        <!-- Xem trước & sửa tay giá -->
+                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label for="ig-price-text-input" class="text-xs font-semibold text-slate-700">Nội dung giá hiển thị (có thể sửa tay):</label>
+                                <span id="ig-tier-badge" class="text-[11px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md">Size 36 – 39</span>
+                            </div>
+                            <input type="text" id="ig-price-text-input" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-900 text-sm focus:border-slate-900 outline-none">
+                            
+                            <div class="text-[11px] text-slate-500 pt-1 space-y-0.5 border-t border-slate-200/70">
+                                <p>• <strong class="text-slate-700">Size ≤ 35:</strong> 200.000đ</p>
+                                <p>• <strong class="text-slate-700">Size 36 – 39:</strong> 270.000đ</p>
+                                <p>• <strong class="text-slate-700">Size ≥ 40:</strong> 380.000đ</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card 2: Kiểu khung thẻ giá -->
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
+                        <h3 class="font-bold text-slate-900 text-sm sm:text-base">2. Kiểu Khung Thẻ Giá</h3>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button type="button" data-theme="light" class="ig-theme-btn py-2.5 px-3 rounded-xl border-2 border-slate-900 bg-slate-900 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+                                <span class="w-3.5 h-3.5 rounded-full bg-white border border-slate-300 inline-block"></span>
+                                Thẻ Trắng Sạch
+                            </button>
+                            <button type="button" data-theme="dark" class="ig-theme-btn py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+                                <span class="w-3.5 h-3.5 rounded-full bg-slate-900 border border-slate-600 inline-block"></span>
+                                Thẻ Đen Sang Trọng
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Nút xuất ảnh -->
+                    <div class="space-y-2 pb-4">
+                        <button type="button" id="ig-download-btn" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-slate-900 to-slate-800 hover:from-black hover:to-slate-900 active:scale-[0.99] text-white font-bold text-base shadow-lg shadow-slate-900/15 flex items-center justify-center gap-2 transition cursor-pointer">
+                            <i data-lucide="download" class="w-5 h-5"></i>
+                            <span>Lưu / Tải Ảnh Siêu Nét (PNG)</span>
+                        </button>
+                        <p class="text-[11px] text-slate-500 text-center">Xuất file PNG không nén (1080 × 1350 px) giữ trọn độ nét khi up Instagram</p>
+                    </div>
+                </div>
+            </div>
+        </section>
     </main>
+
+    <!-- MODAL LƯU ẢNH TRÊN ĐIỆN THOẠI (iOS / Safari Fallback) -->
+    <div id="ig-mobile-save-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-4 space-y-3 text-center shadow-2xl">
+            <div class="flex items-center justify-between">
+                <span class="font-bold text-sm text-slate-900">Ảnh đã sẵn sàng (1080 × 1350)</span>
+                <button type="button" id="ig-close-modal-btn" class="text-slate-400 hover:text-slate-800 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-xs text-blue-600 font-semibold bg-blue-50 py-1.5 px-3 rounded-lg">
+                Trên điện thoại: Nhấn giữ vào ảnh bên dưới → Chọn "Lưu vào Ảnh"
+            </p>
+            <div class="max-h-[60vh] overflow-auto rounded-xl border border-slate-200 bg-slate-100">
+                <img id="ig-exported-preview-img" src="" alt="Ảnh thành phẩm" class="w-full h-auto block">
+            </div>
+        </div>
+    </div>
 
     <!-- FIREBASE -->
     <script type="module">
@@ -240,8 +403,34 @@
 
         window.onload = function() {
             renderPresetGrids();
+            initIgPhotoEditor();
             lucide.createIcons();
         };
+
+        // Chuyển đổi giữa tab Bán Hàng và tab Chỉnh Sửa Ảnh
+        function switchMainTab(tab) {
+            const posView = document.getElementById('view-tab-pos');
+            const igView = document.getElementById('view-tab-ig');
+            const posBtn = document.getElementById('tab-btn-pos');
+            const igBtn = document.getElementById('tab-btn-ig');
+            const resetBtn = document.getElementById('header-reset-btn');
+
+            if (tab === 'pos') {
+                posView.classList.remove('hidden');
+                igView.classList.add('hidden');
+                posBtn.className = "py-2 px-3 rounded-lg bg-white text-indigo-600 shadow-sm font-black text-xs sm:text-sm flex items-center justify-center space-x-1.5 transition";
+                igBtn.className = "py-2 px-3 rounded-lg text-slate-500 hover:text-slate-800 font-bold text-xs sm:text-sm flex items-center justify-center space-x-1.5 transition";
+                resetBtn.classList.remove('invisible');
+            } else {
+                posView.classList.add('hidden');
+                igView.classList.remove('hidden');
+                igBtn.className = "py-2 px-3 rounded-lg bg-white text-indigo-600 shadow-sm font-black text-xs sm:text-sm flex items-center justify-center space-x-1.5 transition";
+                posBtn.className = "py-2 px-3 rounded-lg text-slate-500 hover:text-slate-800 font-bold text-xs sm:text-sm flex items-center justify-center space-x-1.5 transition";
+                resetBtn.classList.add('invisible');
+                if (typeof window.renderIgCanvas === 'function') window.renderIgCanvas();
+            }
+            document.getElementById('main-scroll-container').scrollTop = 0;
+        }
 
         function copyWifi() {
             const el = document.createElement('textarea'); el.value = '0378155320'; document.body.appendChild(el);
@@ -458,6 +647,458 @@
             c.appendChild(t); lucide.createIcons();
             setTimeout(() => t.classList.remove('translate-y-2', 'opacity-0'), 30);
             setTimeout(() => { t.classList.add('translate-y-2', 'opacity-0'); setTimeout(() => t.remove(), 300); }, 2400);
+        }
+
+        // =========================================================================
+        // MODULE CHỈNH SỬA ẢNH INSTAGRAM (1080x1350)
+        // =========================================================================
+        function initIgPhotoEditor() {
+            const OUTPUT_WIDTH = 1080;
+            const OUTPUT_HEIGHT = 1350;
+
+            const canvas = document.getElementById('editor-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = OUTPUT_WIDTH;
+            canvas.height = OUTPUT_HEIGHT;
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+
+            const imageUpload = document.getElementById('ig-image-upload');
+            const emptyState = document.getElementById('ig-empty-state');
+            const zoomSlider = document.getElementById('ig-zoom-slider');
+            const resetPosBtn = document.getElementById('ig-reset-pos-btn');
+            const sizeInput = document.getElementById('ig-size-input');
+            const badgeInput = document.getElementById('ig-badge-input');
+            const shopNameInput = document.getElementById('ig-shop-name-input');
+            const priceTextInput = document.getElementById('ig-price-text-input');
+            const tierBadge = document.getElementById('ig-tier-badge');
+            const quickSizesContainer = document.getElementById('ig-quick-sizes');
+            const downloadBtn = document.getElementById('ig-download-btn');
+            const themeBtns = document.querySelectorAll('.ig-theme-btn');
+
+            const SHOP_LOGO_URL = 'https://i.ibb.co/DfgY3Mph/gi-y-2hand.png';
+
+            const state = {
+                img: null,
+                logoImg: null,
+                logoLoaded: false,
+                scale: 1,
+                minScale: 1,
+                offsetX: 0,
+                offsetY: 0,
+                isDragging: false,
+                startX: 0,
+                startY: 0,
+                theme: 'light'
+            };
+
+            function loadShopLogo() {
+                const logo = new Image();
+                logo.crossOrigin = 'anonymous';
+                logo.onload = () => {
+                    state.logoImg = logo;
+                    state.logoLoaded = true;
+                    renderCanvas();
+                };
+                logo.onerror = () => {
+                    state.logoLoaded = false;
+                    renderCanvas();
+                };
+                logo.src = SHOP_LOGO_URL;
+            }
+            loadShopLogo();
+
+            const commonSizes = ['35', '36', '36.5', '37', '37.5', '38', '38.5', '39', '40', '41', '42', '43'];
+            commonSizes.forEach(sz => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = sz;
+                btn.className = 'ig-size-pill py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-slate-50 hover:bg-slate-200 text-slate-700 transition';
+                btn.addEventListener('click', () => {
+                    sizeInput.value = sz;
+                    updatePricingAndRender();
+                });
+                quickSizesContainer.appendChild(btn);
+            });
+
+            function getPricingInfo(rawSizeStr) {
+                const match = String(rawSizeStr).replace(',', '.').match(/(\d+(\.\d+)?)/);
+                if (!match) return { tier: 'Tùy chỉnh', text: '270.000đ' };
+                const num = parseFloat(match[1]);
+                if (num <= 35) return { tier: 'Size ≤ 35', text: '200.000đ' };
+                if (num > 35 && num < 40) return { tier: 'Size 36 – 39', text: '270.000đ' };
+                return { tier: 'Size ≥ 40', text: '380.000đ' };
+            }
+
+            function highlightActiveSizeButton(currentVal) {
+                document.querySelectorAll('.ig-size-pill').forEach(btn => {
+                    if (btn.textContent === currentVal.trim()) {
+                        btn.classList.remove('bg-slate-50', 'text-slate-700', 'border-slate-200');
+                        btn.classList.add('bg-slate-900', 'text-white', 'border-slate-900');
+                    } else {
+                        btn.classList.add('bg-slate-50', 'text-slate-700', 'border-slate-200');
+                        btn.classList.remove('bg-slate-900', 'text-white', 'border-slate-900');
+                    }
+                });
+            }
+
+            function updatePricingAndRender() {
+                const rawSize = sizeInput.value;
+                const pricing = getPricingInfo(rawSize);
+                tierBadge.textContent = pricing.tier;
+                priceTextInput.value = pricing.text;
+                highlightActiveSizeButton(rawSize);
+                renderCanvas();
+            }
+
+            sizeInput.addEventListener('input', updatePricingAndRender);
+            badgeInput.addEventListener('input', renderCanvas);
+            shopNameInput.addEventListener('input', renderCanvas);
+            priceTextInput.addEventListener('input', renderCanvas);
+
+            themeBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.theme = btn.dataset.theme;
+                    themeBtns.forEach(b => {
+                        b.classList.remove('border-slate-900', 'bg-slate-900', 'text-white');
+                        b.classList.add('border-slate-200', 'bg-white', 'text-slate-700');
+                    });
+                    btn.classList.remove('border-slate-200', 'bg-white', 'text-slate-700');
+                    btn.classList.add('border-slate-900', 'bg-slate-900', 'text-white');
+                    renderCanvas();
+                });
+            });
+
+            imageUpload.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        state.img = img;
+                        emptyState.classList.add('hidden');
+                        fitImageToCanvas();
+                        renderCanvas();
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+
+            function fitImageToCanvas() {
+                if (!state.img) return;
+                const scaleX = OUTPUT_WIDTH / state.img.width;
+                const scaleY = OUTPUT_HEIGHT / state.img.height;
+                state.minScale = Math.max(scaleX, scaleY);
+                state.scale = state.minScale;
+
+                zoomSlider.min = (state.minScale * 0.7).toFixed(3);
+                zoomSlider.max = (state.minScale * 3).toFixed(3);
+                zoomSlider.value = state.scale;
+
+                state.offsetX = (OUTPUT_WIDTH - state.img.width * state.scale) / 2;
+                state.offsetY = (OUTPUT_HEIGHT - state.img.height * state.scale) / 2;
+            }
+
+            resetPosBtn.addEventListener('click', () => {
+                fitImageToCanvas();
+                renderCanvas();
+            });
+
+            zoomSlider.addEventListener('input', (e) => {
+                if (!state.img) return;
+                const newScale = parseFloat(e.target.value);
+                const centerX = OUTPUT_WIDTH / 2;
+                const centerY = OUTPUT_HEIGHT / 2;
+                const imgCenterX = (centerX - state.offsetX) / state.scale;
+                const imgCenterY = (centerY - state.offsetY) / state.scale;
+
+                state.scale = newScale;
+                state.offsetX = centerX - imgCenterX * state.scale;
+                state.offsetY = centerY - imgCenterY * state.scale;
+                renderCanvas();
+            });
+
+            function getCanvasCoords(clientX, clientY) {
+                const rect = canvas.getBoundingClientRect();
+                const scaleRatio = OUTPUT_WIDTH / rect.width;
+                return {
+                    x: (clientX - rect.left) * scaleRatio,
+                    y: (clientY - rect.top) * scaleRatio
+                };
+            }
+
+            canvas.addEventListener('mousedown', (e) => {
+                if (!state.img) return;
+                state.isDragging = true;
+                const pos = getCanvasCoords(e.clientX, e.clientY);
+                state.startX = pos.x - state.offsetX;
+                state.startY = pos.y - state.offsetY;
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!state.isDragging || !state.img) return;
+                const pos = getCanvasCoords(e.clientX, e.clientY);
+                state.offsetX = pos.x - state.startX;
+                state.offsetY = pos.y - state.startY;
+                renderCanvas();
+            });
+
+            window.addEventListener('mouseup', () => {
+                state.isDragging = false;
+            });
+
+            canvas.addEventListener('touchstart', (e) => {
+                if (!state.img || e.touches.length !== 1) return;
+                state.isDragging = true;
+                const pos = getCanvasCoords(e.touches[0].clientX, e.touches[0].clientY);
+                state.startX = pos.x - state.offsetX;
+                state.startY = pos.y - state.offsetY;
+            }, { passive: true });
+
+            canvas.addEventListener('touchmove', (e) => {
+                if (!state.isDragging || !state.img || e.touches.length !== 1) return;
+                e.preventDefault();
+                const pos = getCanvasCoords(e.touches[0].clientX, e.touches[0].clientY);
+                state.offsetX = pos.x - state.startX;
+                state.offsetY = pos.y - state.startY;
+                renderCanvas();
+            }, { passive: false });
+
+            canvas.addEventListener('touchend', () => {
+                state.isDragging = false;
+            });
+
+            function drawRoundRect(ctx, x, y, width, height, radius) {
+                ctx.beginPath();
+                ctx.moveTo(x + radius, y);
+                ctx.lineTo(x + width - radius, y);
+                ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+                ctx.lineTo(x + width, y + height - radius);
+                ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+                ctx.lineTo(x + radius, y + height);
+                ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+                ctx.lineTo(x, y + radius);
+                ctx.quadraticCurveTo(x, y, x + radius, y);
+                ctx.closePath();
+            }
+
+            function renderCanvas() {
+                ctx.clearRect(0, 0, OUTPUT_WIDTH, OUTPUT_HEIGHT);
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+
+                ctx.fillStyle = '#f1f5f9';
+                ctx.fillRect(0, 0, OUTPUT_WIDTH, OUTPUT_HEIGHT);
+
+                if (state.img) {
+                    ctx.drawImage(
+                        state.img,
+                        state.offsetX,
+                        state.offsetY,
+                        state.img.width * state.scale,
+                        state.img.height * state.scale
+                    );
+                }
+
+                const badgeText = badgeInput.value.trim().toUpperCase();
+                if (badgeText) {
+                    ctx.save();
+                    ctx.font = '800 32px Inter, sans-serif';
+                    const textMetrics = ctx.measureText(badgeText);
+                    const badgePadX = 34;
+                    const badgeW = textMetrics.width + badgePadX * 2;
+                    const badgeH = 68;
+                    const badgeX = 44;
+                    const badgeY = 44;
+
+                    ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
+                    ctx.shadowBlur = 16;
+                    ctx.shadowOffsetY = 6;
+
+                    ctx.fillStyle = state.theme === 'light' ? 'rgba(15, 23, 42, 0.92)' : 'rgba(255, 255, 255, 0.95)';
+                    drawRoundRect(ctx, badgeX, badgeY, badgeW, badgeH, 34);
+                    ctx.fill();
+
+                    ctx.shadowColor = 'transparent';
+                    ctx.fillStyle = state.theme === 'light' ? '#ffffff' : '#0f172a';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(badgeText, badgeX + badgePadX, badgeY + badgeH / 2 + 2);
+                    ctx.restore();
+                }
+
+                const sizeStr = sizeInput.value.trim();
+                const sizeLabel = sizeStr ? `Size ${sizeStr}` : 'Size Liên Hệ';
+                const priceLabel = priceTextInput.value.trim() || '270.000đ';
+                const shopLabel = shopNameInput.value.trim() || 'Cam kết chính hãng 100%';
+
+                const cardMarginX = 36;
+                const cardMarginBottom = 36;
+                const cardW = OUTPUT_WIDTH - cardMarginX * 2;
+                const cardH = 268;
+                const cardX = cardMarginX;
+                const cardY = OUTPUT_HEIGHT - cardH - cardMarginBottom;
+
+                ctx.save();
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
+                ctx.shadowBlur = 32;
+                ctx.shadowOffsetY = 10;
+
+                ctx.fillStyle = state.theme === 'light' ? 'rgba(255, 255, 255, 0.97)' : 'rgba(15, 23, 42, 0.94)';
+                drawRoundRect(ctx, cardX, cardY, cardW, cardH, 34);
+                ctx.fill();
+
+                ctx.shadowColor = 'transparent';
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = state.theme === 'light' ? 'rgba(226, 232, 240, 0.9)' : 'rgba(255, 255, 255, 0.14)';
+                ctx.stroke();
+
+                const logoRadius = 86;
+                const logoCenterX = cardX + cardW - 44 - logoRadius;
+                const logoCenterY = cardY + cardH / 2;
+
+                ctx.save();
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.14)';
+                ctx.shadowBlur = 14;
+                ctx.shadowOffsetY = 4;
+                ctx.beginPath();
+                ctx.arc(logoCenterX, logoCenterY, logoRadius, 0, Math.PI * 2);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+                ctx.shadowColor = 'transparent';
+
+                ctx.beginPath();
+                ctx.arc(logoCenterX, logoCenterY, logoRadius - 3, 0, Math.PI * 2);
+                ctx.closePath();
+                ctx.clip();
+
+                if (state.logoLoaded && state.logoImg) {
+                    const imgAspect = state.logoImg.width / state.logoImg.height;
+                    const diameter = (logoRadius - 3) * 2;
+                    let drawW = diameter;
+                    let drawH = diameter;
+                    if (imgAspect > 1) {
+                        drawW = diameter * imgAspect;
+                    } else {
+                        drawH = diameter / imgAspect;
+                    }
+                    ctx.drawImage(
+                        state.logoImg,
+                        logoCenterX - drawW / 2,
+                        logoCenterY - drawH / 2,
+                        drawW,
+                        drawH
+                    );
+                } else {
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(logoCenterX - logoRadius, logoCenterY - logoRadius, logoRadius * 2, logoRadius * 2);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '800 32px Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('2HAND', logoCenterX, logoCenterY);
+                }
+                ctx.restore();
+
+                ctx.beginPath();
+                ctx.arc(logoCenterX, logoCenterY, logoRadius, 0, Math.PI * 2);
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = state.theme === 'light' ? '#e2e8f0' : 'rgba(255, 255, 255, 0.25)';
+                ctx.stroke();
+
+                const textStartX = cardX + 46;
+                const maxTextWidth = logoCenterX - logoRadius - textStartX - 28;
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'alphabetic';
+
+                ctx.fillStyle = state.theme === 'light' ? '#0f172a' : '#ffffff';
+                let sizeFontSize = 68;
+                ctx.font = `900 ${sizeFontSize}px Inter, sans-serif`;
+                while (ctx.measureText(sizeLabel).width > maxTextWidth && sizeFontSize > 44) {
+                    sizeFontSize -= 2;
+                    ctx.font = `900 ${sizeFontSize}px Inter, sans-serif`;
+                }
+                ctx.fillText(sizeLabel, textStartX, cardY + 94);
+
+                ctx.fillStyle = state.theme === 'light' ? '#334155' : '#e2e8f0';
+                let priceFontSize = 44;
+                ctx.font = `700 ${priceFontSize}px Inter, sans-serif`;
+                while (ctx.measureText(priceLabel).width > maxTextWidth && priceFontSize > 28) {
+                    priceFontSize -= 2;
+                    ctx.font = `700 ${priceFontSize}px Inter, sans-serif`;
+                }
+                ctx.fillText(priceLabel, textStartX, cardY + 158);
+
+                ctx.fillStyle = state.theme === 'light' ? '#059669' : '#34d399';
+                let shopFontSize = 31;
+                ctx.font = `700 ${shopFontSize}px Inter, sans-serif`;
+                while (ctx.measureText(shopLabel).width > maxTextWidth && shopFontSize > 22) {
+                    shopFontSize -= 1;
+                    ctx.font = `700 ${shopFontSize}px Inter, sans-serif`;
+                }
+                ctx.fillText(shopLabel, textStartX, cardY + 216);
+
+                ctx.restore();
+            }
+
+            window.renderIgCanvas = renderCanvas;
+
+            const mobileModal = document.getElementById('ig-mobile-save-modal');
+            const exportedPreviewImg = document.getElementById('ig-exported-preview-img');
+            const closeModalBtn = document.getElementById('ig-close-modal-btn');
+
+            closeModalBtn.addEventListener('click', () => {
+                mobileModal.classList.add('hidden');
+            });
+
+            function exportAndSaveImage() {
+                const rawSize = sizeInput.value.trim().replace(/[^a-zA-Z0-9.]/g, '_') || 'giay';
+                const fileName = `IG_Size_${rawSize}_1080x1350.png`;
+                const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
+                canvas.toBlob(async (blob) => {
+                    if (!blob) return;
+
+                    const file = new File([blob], fileName, { type: 'image/png' });
+                    if (isMobile && navigator.canShare && navigator.canShare({ files: [file] })) {
+                        try {
+                            await navigator.share({ files: [file], title: fileName });
+                            showToast('Đã lưu / chia sẻ ảnh thành công!', 'success');
+                            return;
+                        } catch (err) {}
+                    }
+
+                    const blobUrl = URL.createObjectURL(blob);
+
+                    if (isMobile) {
+                        exportedPreviewImg.src = blobUrl;
+                        mobileModal.classList.remove('hidden');
+                        return;
+                    }
+
+                    const link = document.createElement('a');
+                    link.download = fileName;
+                    link.href = blobUrl;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+                    showToast('Đã tải ảnh PNG siêu nét 1080×1350px!', 'success');
+                }, 'image/png');
+            }
+
+            downloadBtn.addEventListener('click', () => {
+                try {
+                    exportAndSaveImage();
+                } catch (err) {
+                    state.logoLoaded = false;
+                    renderCanvas();
+                    exportAndSaveImage();
+                }
+            });
+
+            updatePricingAndRender();
         }
     </script>
 </body>
