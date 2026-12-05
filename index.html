@@ -57,7 +57,7 @@
             </button>
             <button type="button" id="tab-btn-ig" onclick="switchMainTab('ig')" class="py-2 px-3 rounded-lg text-slate-500 hover:text-slate-800 font-bold text-xs sm:text-sm flex items-center justify-center space-x-1.5 transition">
                 <i data-lucide="image-plus" class="w-4 h-4"></i>
-                <span>Chỉnh Sửa Ảnh</span>
+                <span>Chỉnh Sửa Ảnh IG</span>
             </button>
         </div>
     </nav>
@@ -191,7 +191,7 @@
             </form>
         </section>
 
-        <!-- TAB 2: CHỈNH SỬA ẢNH INSTAGRAM 1080x1350 -->
+        <!-- TAB 2: CHỈNH SỬA ẢNH INSTAGRAM VUÔNG CHUẨN 1:1 (1080x1080) -->
         <section id="view-tab-ig" class="hidden p-3.5 sm:p-6 max-w-4xl mx-auto space-y-4">
             <!-- Header công cụ ảnh -->
             <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 flex items-center justify-between">
@@ -200,11 +200,11 @@
                         IG
                     </div>
                     <div>
-                        <h2 class="font-bold text-sm sm:text-base leading-tight text-slate-900">Tạo Ảnh Giày IG (1080×1350)</h2>
-                        <p class="text-[11px] text-slate-500">Chuẩn tỷ lệ 4:5 • Cắt nét & gắn thẻ Size/Giá</p>
+                        <h2 class="font-bold text-sm sm:text-base leading-tight text-slate-900">Tạo Ảnh IG Vuông (1080×1080)</h2>
+                        <p class="text-[11px] text-slate-500">Chuẩn 1:1 • Không bao giờ bị cắt viền khi đăng</p>
                     </div>
                 </div>
-                <label for="ig-image-upload" class="cursor-pointer bg-slate-900 hover:bg-slate-800 active:scale-95 transition text-white text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl shadow-sm flex items-center gap-1.5">
+                <label for="ig-image-upload" class="cursor-pointer bg-slate-900 hover:bg-slate-800 active:scale-95 transition text-white text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl shadow-sm flex items-center gap-1.5 shrink-0">
                     <i data-lucide="image" class="w-4 h-4"></i>
                     <span>Chọn ảnh</span>
                 </label>
@@ -212,10 +212,10 @@
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                <!-- Cột trái: Khung xem trước Canvas -->
+                <!-- Cột trái: Khung xem trước Canvas 1:1 -->
                 <div class="lg:col-span-6 flex flex-col items-center">
                     <div class="w-full max-w-[380px] bg-white p-2.5 rounded-2xl shadow-md border border-slate-200/80">
-                        <div class="relative w-full aspect-[4/5] rounded-xl overflow-hidden bg-slate-200 select-none">
+                        <div class="relative w-full aspect-square rounded-xl overflow-hidden bg-slate-200 select-none">
                             <canvas id="editor-canvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
                             
                             <!-- Trạng thái chưa chọn ảnh -->
@@ -228,7 +228,7 @@
                             </div>
                         </div>
 
-                        <!-- Thanh thu phóng & căn giữa -->
+                        <!-- Nút căn sát trên -->
                         <div class="mt-3 px-1 flex items-center justify-between gap-3">
                             <span class="text-xs font-medium text-slate-500">Hiển thị trọn vẹn ảnh (kéo để chỉnh vị trí)</span>
                             <button type="button" id="ig-reset-pos-btn" class="text-xs font-semibold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition whitespace-nowrap">
@@ -248,9 +248,9 @@
                             <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Tự động điền giá</span>
                         </div>
 
-                        <!-- Nút chọn nhanh size -->
+                        <!-- Nút chọn nhanh size tới 46 -->
                         <div>
-                            <label class="block text-xs font-semibold text-slate-500 mb-2">Chọn nhanh size phổ biến:</label>
+                            <label class="block text-xs font-semibold text-slate-500 mb-2">Chọn nhanh size (35 – 46):</label>
                             <div class="grid grid-cols-6 gap-1.5" id="ig-quick-sizes"></div>
                         </div>
 
@@ -292,9 +292,9 @@
                     <div class="space-y-2 pb-4">
                         <button type="button" id="ig-download-btn" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-slate-900 to-slate-800 hover:from-black hover:to-slate-900 active:scale-[0.99] text-white font-bold text-base shadow-lg shadow-slate-900/15 flex items-center justify-center gap-2 transition cursor-pointer">
                             <i data-lucide="download" class="w-5 h-5"></i>
-                            <span>Lưu / Tải Ảnh Siêu Nét (PNG)</span>
+                            <span>Lưu / Tải Ảnh Chuẩn IG (1080×1080)</span>
                         </button>
-                        <p class="text-[11px] text-slate-500 text-center">Xuất file PNG không nén (1080 × 1350 px) giữ trọn độ nét khi up Instagram</p>
+                        <p class="text-[11px] text-slate-500 text-center">Tỷ lệ vuông 1:1 siêu nét • Up đơn lẻ hay nhiều ảnh cùng lúc đều hiện đủ 100%</p>
                     </div>
                 </div>
             </div>
@@ -305,7 +305,7 @@
     <div id="ig-mobile-save-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-4 space-y-3 text-center shadow-2xl">
             <div class="flex items-center justify-between">
-                <span class="font-bold text-sm text-slate-900">Ảnh đã sẵn sàng (1080 × 1350)</span>
+                <span class="font-bold text-sm text-slate-900">Ảnh đã sẵn sàng (1080 × 1080)</span>
                 <button type="button" id="ig-close-modal-btn" class="text-slate-400 hover:text-slate-800 p-1 rounded-lg">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
@@ -421,7 +421,6 @@
             el.select(); document.execCommand('copy'); document.body.removeChild(el); showToast('Đã copy WIFI: 0378155320', 'success');
         }
 
-        // Tính đơn giá thực tế dựa trên số lượng của phân loại đó (hoặc tổng đơn)
         function getEffectiveUnitPrice(tier, qty) {
             return qty >= 2 ? tier.priceBulk : tier.priceSingle;
         }
@@ -446,7 +445,6 @@
                         calculateTotal(); 
                     };
                     
-                    // Hiển thị giá linh hoạt: gạch ngang giá lẻ nếu đang được áp dụng giá combo >= 2 đôi
                     const priceDisplayHtml = isBulk 
                         ? `<div class="flex flex-col items-end mr-2">
                                <span class="text-[10px] line-through text-slate-400 font-bold leading-none">${item.priceShort}</span>
@@ -634,11 +632,11 @@
         }
 
         // =========================================================================
-        // MODULE CHỈNH SỬA ẢNH INSTAGRAM (1080x1350)
+        // MODULE CHỈNH SỬA ẢNH INSTAGRAM VUÔNG CHUẨN 1:1 (1080x1080)
         // =========================================================================
         function initIgPhotoEditor() {
             const OUTPUT_WIDTH = 1080;
-            const OUTPUT_HEIGHT = 1350;
+            const OUTPUT_HEIGHT = 1080;
 
             const canvas = document.getElementById('editor-canvas');
             const ctx = canvas.getContext('2d');
@@ -758,12 +756,10 @@
                 if (!state.img) return;
                 const scaleX = OUTPUT_WIDTH / state.img.width;
                 const scaleY = OUTPUT_HEIGHT / state.img.height;
-                // Sử dụng Math.min để hiển thị trọn vẹn toàn bộ ảnh (full ảnh) không bị xén góc
                 state.minScale = Math.min(scaleX, scaleY);
                 state.scale = state.minScale;
 
                 state.offsetX = (OUTPUT_WIDTH - state.img.width * state.scale) / 2;
-                // Đặt ảnh nằm sát với viền ngang trên cùng (offsetY = 0)
                 state.offsetY = 0;
             }
 
@@ -841,7 +837,7 @@
                 ctx.imageSmoothingEnabled = true;
                 ctx.imageSmoothingQuality = 'high';
 
-                ctx.fillStyle = '#f1f5f9';
+                ctx.fillStyle = '#f8fafc';
                 ctx.fillRect(0, 0, OUTPUT_WIDTH, OUTPUT_HEIGHT);
 
                 if (state.img) {
@@ -857,20 +853,20 @@
                 const badgeText = badgeInput.value.trim().toUpperCase();
                 if (badgeText) {
                     ctx.save();
-                    ctx.font = '800 32px Inter, sans-serif';
+                    ctx.font = '800 30px Inter, sans-serif';
                     const textMetrics = ctx.measureText(badgeText);
-                    const badgePadX = 34;
+                    const badgePadX = 32;
                     const badgeW = textMetrics.width + badgePadX * 2;
-                    const badgeH = 68;
-                    const badgeX = 44;
-                    const badgeY = 44;
+                    const badgeH = 62;
+                    const badgeX = 36;
+                    const badgeY = 36;
 
                     ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
                     ctx.shadowBlur = 16;
                     ctx.shadowOffsetY = 6;
 
                     ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-                    drawRoundRect(ctx, badgeX, badgeY, badgeW, badgeH, 34);
+                    drawRoundRect(ctx, badgeX, badgeY, badgeW, badgeH, 31);
                     ctx.fill();
 
                     ctx.shadowColor = 'transparent';
@@ -885,29 +881,29 @@
                 const priceLabel = priceTextInput.value.trim() || '270.000đ';
                 const shopLabel = shopNameInput.value.trim() || 'Cam kết chính hãng 100%';
 
-                const cardMarginX = 36;
-                const cardMarginBottom = 36;
+                const cardMarginX = 32;
+                const cardMarginBottom = 32;
                 const cardW = OUTPUT_WIDTH - cardMarginX * 2;
-                const cardH = 268;
+                const cardH = 236;
                 const cardX = cardMarginX;
                 const cardY = OUTPUT_HEIGHT - cardH - cardMarginBottom;
 
                 ctx.save();
-                ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
-                ctx.shadowBlur = 32;
-                ctx.shadowOffsetY = 10;
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.2)';
+                ctx.shadowBlur = 28;
+                ctx.shadowOffsetY = 8;
 
-                ctx.fillStyle = 'rgba(255, 255, 255, 0.97)';
-                drawRoundRect(ctx, cardX, cardY, cardW, cardH, 34);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.98)';
+                drawRoundRect(ctx, cardX, cardY, cardW, cardH, 30);
                 ctx.fill();
 
                 ctx.shadowColor = 'transparent';
                 ctx.lineWidth = 2;
-                ctx.strokeStyle = 'rgba(226, 232, 240, 0.9)';
+                ctx.strokeStyle = 'rgba(226, 232, 240, 0.95)';
                 ctx.stroke();
 
-                const logoRadius = 86;
-                const logoCenterX = cardX + cardW - 44 - logoRadius;
+                const logoRadius = 76;
+                const logoCenterX = cardX + cardW - 40 - logoRadius;
                 const logoCenterY = cardY + cardH / 2;
 
                 ctx.save();
@@ -946,7 +942,7 @@
                     ctx.fillStyle = '#0f172a';
                     ctx.fillRect(logoCenterX - logoRadius, logoCenterY - logoRadius, logoRadius * 2, logoRadius * 2);
                     ctx.fillStyle = '#ffffff';
-                    ctx.font = '800 32px Inter, sans-serif';
+                    ctx.font = '800 28px Inter, sans-serif';
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'middle';
                     ctx.fillText('2HAND', logoCenterX, logoCenterY);
@@ -959,37 +955,37 @@
                 ctx.strokeStyle = '#e2e8f0';
                 ctx.stroke();
 
-                const textStartX = cardX + 46;
-                const maxTextWidth = logoCenterX - logoRadius - textStartX - 28;
+                const textStartX = cardX + 42;
+                const maxTextWidth = logoCenterX - logoRadius - textStartX - 24;
                 ctx.textAlign = 'left';
                 ctx.textBaseline = 'alphabetic';
 
                 ctx.fillStyle = '#0f172a';
-                let sizeFontSize = 68;
+                let sizeFontSize = 62;
                 ctx.font = `900 ${sizeFontSize}px Inter, sans-serif`;
-                while (ctx.measureText(sizeLabel).width > maxTextWidth && sizeFontSize > 44) {
+                while (ctx.measureText(sizeLabel).width > maxTextWidth && sizeFontSize > 40) {
                     sizeFontSize -= 2;
                     ctx.font = `900 ${sizeFontSize}px Inter, sans-serif`;
                 }
-                ctx.fillText(sizeLabel, textStartX, cardY + 94);
+                ctx.fillText(sizeLabel, textStartX, cardY + 84);
 
                 ctx.fillStyle = '#334155';
-                let priceFontSize = 44;
+                let priceFontSize = 40;
                 ctx.font = `700 ${priceFontSize}px Inter, sans-serif`;
-                while (ctx.measureText(priceLabel).width > maxTextWidth && priceFontSize > 28) {
+                while (ctx.measureText(priceLabel).width > maxTextWidth && priceFontSize > 26) {
                     priceFontSize -= 2;
                     ctx.font = `700 ${priceFontSize}px Inter, sans-serif`;
                 }
-                ctx.fillText(priceLabel, textStartX, cardY + 158);
+                ctx.fillText(priceLabel, textStartX, cardY + 140);
 
                 ctx.fillStyle = '#059669';
-                let shopFontSize = 31;
+                let shopFontSize = 29;
                 ctx.font = `700 ${shopFontSize}px Inter, sans-serif`;
-                while (ctx.measureText(shopLabel).width > maxTextWidth && shopFontSize > 22) {
+                while (ctx.measureText(shopLabel).width > maxTextWidth && shopFontSize > 20) {
                     shopFontSize -= 1;
                     ctx.font = `700 ${shopFontSize}px Inter, sans-serif`;
                 }
-                ctx.fillText(shopLabel, textStartX, cardY + 216);
+                ctx.fillText(shopLabel, textStartX, cardY + 192);
 
                 ctx.restore();
             }
@@ -1006,7 +1002,7 @@
 
             function exportAndSaveImage() {
                 const rawSize = sizeInput.value.trim().replace(/[^a-zA-Z0-9.]/g, '_') || 'giay';
-                const fileName = `IG_Size_${rawSize}_1080x1350.png`;
+                const fileName = `IG_Size_${rawSize}_1080x1080.png`;
                 const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 
                 canvas.toBlob(async (blob) => {
@@ -1036,7 +1032,7 @@
                     link.click();
                     document.body.removeChild(link);
                     setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
-                    showToast('Đã tải ảnh PNG siêu nét 1080×1350px!', 'success');
+                    showToast('Đã tải ảnh PNG chuẩn IG 1080×1080px!', 'success');
                 }, 'image/png');
             }
 
