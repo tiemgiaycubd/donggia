@@ -229,11 +229,10 @@
                         </div>
 
                         <!-- Thanh thu phóng & căn giữa -->
-                        <div class="mt-3 px-1 flex items-center gap-3">
-                            <span class="text-xs font-semibold text-slate-500 whitespace-nowrap">Thu phóng</span>
-                            <input type="range" id="ig-zoom-slider" min="0.5" max="3" step="0.01" value="1" class="w-full accent-slate-900 cursor-pointer h-1.5 bg-slate-200 rounded-lg">
-                            <button type="button" id="ig-reset-pos-btn" class="text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-lg transition whitespace-nowrap">
-                                Căn giữa
+                        <div class="mt-3 px-1 flex items-center justify-between gap-3">
+                            <span class="text-xs font-medium text-slate-500">Hiển thị trọn vẹn ảnh (kéo để chỉnh vị trí)</span>
+                            <button type="button" id="ig-reset-pos-btn" class="text-xs font-semibold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition whitespace-nowrap">
+                                Căn sát trên
                             </button>
                         </div>
                     </div>
@@ -286,21 +285,6 @@
                                 <p>• <strong class="text-slate-700">Size 36 – 39:</strong> 270.000đ</p>
                                 <p>• <strong class="text-slate-700">Size ≥ 40:</strong> 380.000đ</p>
                             </div>
-                        </div>
-                    </div>
-
-                    <!-- Card 2: Kiểu khung thẻ giá -->
-                    <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
-                        <h3 class="font-bold text-slate-900 text-sm sm:text-base">2. Kiểu Khung Thẻ Giá</h3>
-                        <div class="grid grid-cols-2 gap-2.5">
-                            <button type="button" data-theme="light" class="ig-theme-btn py-2.5 px-3 rounded-xl border-2 border-slate-900 bg-slate-900 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
-                                <span class="w-3.5 h-3.5 rounded-full bg-white border border-slate-300 inline-block"></span>
-                                Thẻ Trắng Sạch
-                            </button>
-                            <button type="button" data-theme="dark" class="ig-theme-btn py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
-                                <span class="w-3.5 h-3.5 rounded-full bg-slate-900 border border-slate-600 inline-block"></span>
-                                Thẻ Đen Sang Trọng
-                            </button>
                         </div>
                     </div>
 
@@ -665,7 +649,6 @@
 
             const imageUpload = document.getElementById('ig-image-upload');
             const emptyState = document.getElementById('ig-empty-state');
-            const zoomSlider = document.getElementById('ig-zoom-slider');
             const resetPosBtn = document.getElementById('ig-reset-pos-btn');
             const sizeInput = document.getElementById('ig-size-input');
             const badgeInput = document.getElementById('ig-badge-input');
@@ -674,7 +657,6 @@
             const tierBadge = document.getElementById('ig-tier-badge');
             const quickSizesContainer = document.getElementById('ig-quick-sizes');
             const downloadBtn = document.getElementById('ig-download-btn');
-            const themeBtns = document.querySelectorAll('.ig-theme-btn');
 
             const SHOP_LOGO_URL = 'https://i.ibb.co/DfgY3Mph/gi-y-2hand.png';
 
@@ -688,8 +670,7 @@
                 offsetY: 0,
                 isDragging: false,
                 startX: 0,
-                startY: 0,
-                theme: 'light'
+                startY: 0
             };
 
             function loadShopLogo() {
@@ -708,7 +689,7 @@
             }
             loadShopLogo();
 
-            const commonSizes = ['35', '36', '36.5', '37', '37.5', '38', '38.5', '39', '40', '41', '42', '43'];
+            const commonSizes = ['35', '36', '36.5', '37', '37.5', '38', '38.5', '39', '40', '40.5', '41', '42', '42.5', '43', '44', '44.5', '45', '46'];
             commonSizes.forEach(sz => {
                 const btn = document.createElement('button');
                 btn.type = 'button';
@@ -756,19 +737,6 @@
             shopNameInput.addEventListener('input', renderCanvas);
             priceTextInput.addEventListener('input', renderCanvas);
 
-            themeBtns.forEach(btn => {
-                btn.addEventListener('click', () => {
-                    state.theme = btn.dataset.theme;
-                    themeBtns.forEach(b => {
-                        b.classList.remove('border-slate-900', 'bg-slate-900', 'text-white');
-                        b.classList.add('border-slate-200', 'bg-white', 'text-slate-700');
-                    });
-                    btn.classList.remove('border-slate-200', 'bg-white', 'text-slate-700');
-                    btn.classList.add('border-slate-900', 'bg-slate-900', 'text-white');
-                    renderCanvas();
-                });
-            });
-
             imageUpload.addEventListener('change', (e) => {
                 const file = e.target.files[0];
                 if (!file) return;
@@ -790,33 +758,17 @@
                 if (!state.img) return;
                 const scaleX = OUTPUT_WIDTH / state.img.width;
                 const scaleY = OUTPUT_HEIGHT / state.img.height;
-                state.minScale = Math.max(scaleX, scaleY);
+                // Sử dụng Math.min để hiển thị trọn vẹn toàn bộ ảnh (full ảnh) không bị xén góc
+                state.minScale = Math.min(scaleX, scaleY);
                 state.scale = state.minScale;
 
-                zoomSlider.min = (state.minScale * 0.7).toFixed(3);
-                zoomSlider.max = (state.minScale * 3).toFixed(3);
-                zoomSlider.value = state.scale;
-
                 state.offsetX = (OUTPUT_WIDTH - state.img.width * state.scale) / 2;
-                state.offsetY = (OUTPUT_HEIGHT - state.img.height * state.scale) / 2;
+                // Đặt ảnh nằm sát với viền ngang trên cùng (offsetY = 0)
+                state.offsetY = 0;
             }
 
             resetPosBtn.addEventListener('click', () => {
                 fitImageToCanvas();
-                renderCanvas();
-            });
-
-            zoomSlider.addEventListener('input', (e) => {
-                if (!state.img) return;
-                const newScale = parseFloat(e.target.value);
-                const centerX = OUTPUT_WIDTH / 2;
-                const centerY = OUTPUT_HEIGHT / 2;
-                const imgCenterX = (centerX - state.offsetX) / state.scale;
-                const imgCenterY = (centerY - state.offsetY) / state.scale;
-
-                state.scale = newScale;
-                state.offsetX = centerX - imgCenterX * state.scale;
-                state.offsetY = centerY - imgCenterY * state.scale;
                 renderCanvas();
             });
 
@@ -917,12 +869,12 @@
                     ctx.shadowBlur = 16;
                     ctx.shadowOffsetY = 6;
 
-                    ctx.fillStyle = state.theme === 'light' ? 'rgba(15, 23, 42, 0.92)' : 'rgba(255, 255, 255, 0.95)';
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
                     drawRoundRect(ctx, badgeX, badgeY, badgeW, badgeH, 34);
                     ctx.fill();
 
                     ctx.shadowColor = 'transparent';
-                    ctx.fillStyle = state.theme === 'light' ? '#ffffff' : '#0f172a';
+                    ctx.fillStyle = '#ffffff';
                     ctx.textBaseline = 'middle';
                     ctx.fillText(badgeText, badgeX + badgePadX, badgeY + badgeH / 2 + 2);
                     ctx.restore();
@@ -945,13 +897,13 @@
                 ctx.shadowBlur = 32;
                 ctx.shadowOffsetY = 10;
 
-                ctx.fillStyle = state.theme === 'light' ? 'rgba(255, 255, 255, 0.97)' : 'rgba(15, 23, 42, 0.94)';
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.97)';
                 drawRoundRect(ctx, cardX, cardY, cardW, cardH, 34);
                 ctx.fill();
 
                 ctx.shadowColor = 'transparent';
                 ctx.lineWidth = 2;
-                ctx.strokeStyle = state.theme === 'light' ? 'rgba(226, 232, 240, 0.9)' : 'rgba(255, 255, 255, 0.14)';
+                ctx.strokeStyle = 'rgba(226, 232, 240, 0.9)';
                 ctx.stroke();
 
                 const logoRadius = 86;
@@ -1004,7 +956,7 @@
                 ctx.beginPath();
                 ctx.arc(logoCenterX, logoCenterY, logoRadius, 0, Math.PI * 2);
                 ctx.lineWidth = 4;
-                ctx.strokeStyle = state.theme === 'light' ? '#e2e8f0' : 'rgba(255, 255, 255, 0.25)';
+                ctx.strokeStyle = '#e2e8f0';
                 ctx.stroke();
 
                 const textStartX = cardX + 46;
@@ -1012,7 +964,7 @@
                 ctx.textAlign = 'left';
                 ctx.textBaseline = 'alphabetic';
 
-                ctx.fillStyle = state.theme === 'light' ? '#0f172a' : '#ffffff';
+                ctx.fillStyle = '#0f172a';
                 let sizeFontSize = 68;
                 ctx.font = `900 ${sizeFontSize}px Inter, sans-serif`;
                 while (ctx.measureText(sizeLabel).width > maxTextWidth && sizeFontSize > 44) {
@@ -1021,7 +973,7 @@
                 }
                 ctx.fillText(sizeLabel, textStartX, cardY + 94);
 
-                ctx.fillStyle = state.theme === 'light' ? '#334155' : '#e2e8f0';
+                ctx.fillStyle = '#334155';
                 let priceFontSize = 44;
                 ctx.font = `700 ${priceFontSize}px Inter, sans-serif`;
                 while (ctx.measureText(priceLabel).width > maxTextWidth && priceFontSize > 28) {
@@ -1030,7 +982,7 @@
                 }
                 ctx.fillText(priceLabel, textStartX, cardY + 158);
 
-                ctx.fillStyle = state.theme === 'light' ? '#059669' : '#34d399';
+                ctx.fillStyle = '#059669';
                 let shopFontSize = 31;
                 ctx.font = `700 ${shopFontSize}px Inter, sans-serif`;
                 while (ctx.measureText(shopLabel).width > maxTextWidth && shopFontSize > 22) {
