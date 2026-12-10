@@ -228,11 +228,11 @@
                             </div>
                         </div>
 
-                        <!-- Nút căn sát trên -->
+                        <!-- Nút căn giữa -->
                         <div class="mt-3 px-1 flex items-center justify-between gap-3">
-                            <span class="text-xs font-medium text-slate-500">Hiển thị trọn vẹn ảnh (kéo để chỉnh vị trí)</span>
+                            <span class="text-xs font-medium text-slate-500">Tự động lấp đầy khung vuông (kéo để chỉnh)</span>
                             <button type="button" id="ig-reset-pos-btn" class="text-xs font-semibold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition whitespace-nowrap">
-                                Căn sát trên
+                                Căn giữa
                             </button>
                         </div>
                     </div>
@@ -268,8 +268,8 @@
 
                         <!-- Dòng cam kết -->
                         <div>
-                            <label for="ig-shop-name-input" class="block text-xs font-semibold text-slate-700 mb-1">Dòng cam kết / mô tả hiển thị</label>
-                            <input type="text" id="ig-shop-name-input" value="Giày chính hãng 100%" placeholder="Nhập dòng cam kết..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 outline-none font-semibold text-slate-800 text-sm">
+                            <label for="ig-shop-name-input" class="block text-xs font-semibold text-slate-700 mb-1">Dòng cam kết / mô tả ở giữa phía dưới</label>
+                            <input type="text" id="ig-shop-name-input" value="Giày 2hand chính hãng" placeholder="Nhập dòng cam kết..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 outline-none font-semibold text-slate-800 text-sm">
                         </div>
 
                         <!-- Xem trước & sửa tay giá -->
@@ -656,12 +656,8 @@
             const quickSizesContainer = document.getElementById('ig-quick-sizes');
             const downloadBtn = document.getElementById('ig-download-btn');
 
-            const SHOP_LOGO_URL = 'https://i.ibb.co/DfgY3Mph/gi-y-2hand.png';
-
             const state = {
                 img: null,
-                logoImg: null,
-                logoLoaded: false,
                 scale: 1,
                 minScale: 1,
                 offsetX: 0,
@@ -670,22 +666,6 @@
                 startX: 0,
                 startY: 0
             };
-
-            function loadShopLogo() {
-                const logo = new Image();
-                logo.crossOrigin = 'anonymous';
-                logo.onload = () => {
-                    state.logoImg = logo;
-                    state.logoLoaded = true;
-                    renderCanvas();
-                };
-                logo.onerror = () => {
-                    state.logoLoaded = false;
-                    renderCanvas();
-                };
-                logo.src = SHOP_LOGO_URL;
-            }
-            loadShopLogo();
 
             const commonSizes = ['35', '36', '36.5', '37', '37.5', '38', '38.5', '39', '40', '40.5', '41', '42', '42.5', '43', '44', '44.5', '45', '46'];
             commonSizes.forEach(sz => {
@@ -702,11 +682,17 @@
 
             function getPricingInfo(rawSizeStr) {
                 const match = String(rawSizeStr).replace(',', '.').match(/(\d+(\.\d+)?)/);
-                if (!match) return { tier: 'Tùy chỉnh', text: '270.000đ' };
+                if (!match) {
+                    return { tier: 'Tùy chỉnh', text: '270.000đ' };
+                }
                 const num = parseFloat(match[1]);
-                if (num <= 35) return { tier: 'Size ≤ 35', text: '200.000đ' };
-                if (num > 35 && num < 40) return { tier: 'Size 36 – 39', text: '270.000đ' };
-                return { tier: 'Size ≥ 40', text: '380.000đ' };
+                if (num <= 35) {
+                    return { tier: 'Size ≤ 35', text: '200.000đ' };
+                } else if (num > 35 && num < 40) {
+                    return { tier: 'Size 36 – 39', text: '270.000đ' };
+                } else {
+                    return { tier: 'Size ≥ 40', text: '380.000đ' };
+                }
             }
 
             function highlightActiveSizeButton(currentVal) {
@@ -738,6 +724,7 @@
             imageUpload.addEventListener('change', (e) => {
                 const file = e.target.files[0];
                 if (!file) return;
+
                 const reader = new FileReader();
                 reader.onload = (event) => {
                     const img = new Image();
@@ -756,11 +743,9 @@
                 if (!state.img) return;
                 const scaleX = OUTPUT_WIDTH / state.img.width;
                 const scaleY = OUTPUT_HEIGHT / state.img.height;
-                state.minScale = Math.min(scaleX, scaleY);
-                state.scale = state.minScale;
-
+                state.scale = Math.max(scaleX, scaleY);
                 state.offsetX = (OUTPUT_WIDTH - state.img.width * state.scale) / 2;
-                state.offsetY = 0;
+                state.offsetY = (OUTPUT_HEIGHT - state.img.height * state.scale) / 2;
             }
 
             resetPosBtn.addEventListener('click', () => {
@@ -850,107 +835,29 @@
                     );
                 }
 
-                // 1. Vẽ Logo tròn ở góc trên bên trái (An toàn & Nổi bật)
-                const logoRadius = 64;
-                const logoCenterX = 48 + logoRadius;
-                const logoCenterY = 48 + logoRadius;
-
-                ctx.save();
-                ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
-                ctx.shadowBlur = 16;
-                ctx.shadowOffsetY = 5;
-                ctx.beginPath();
-                ctx.arc(logoCenterX, logoCenterY, logoRadius, 0, Math.PI * 2);
-                ctx.fillStyle = '#ffffff';
-                ctx.fill();
-                ctx.shadowColor = 'transparent';
-
-                ctx.beginPath();
-                ctx.arc(logoCenterX, logoCenterY, logoRadius - 3, 0, Math.PI * 2);
-                ctx.closePath();
-                ctx.clip();
-
-                if (state.logoLoaded && state.logoImg) {
-                    const imgAspect = state.logoImg.width / state.logoImg.height;
-                    const diameter = (logoRadius - 3) * 2;
-                    let drawW = diameter;
-                    let drawH = diameter;
-                    if (imgAspect > 1) {
-                        drawW = diameter * imgAspect;
-                    } else {
-                        drawH = diameter / imgAspect;
-                    }
-                    ctx.drawImage(
-                        state.logoImg,
-                        logoCenterX - drawW / 2,
-                        logoCenterY - drawH / 2,
-                        drawW,
-                        drawH
-                    );
-                } else {
-                    ctx.fillStyle = '#0f172a';
-                    ctx.fillRect(logoCenterX - logoRadius, logoCenterY - logoRadius, logoRadius * 2, logoRadius * 2);
-                    ctx.fillStyle = '#ffffff';
-                    ctx.font = '800 24px Inter, sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    ctx.fillText('2HAND', logoCenterX, logoCenterY);
-                }
-                ctx.restore();
-
-                ctx.beginPath();
-                ctx.arc(logoCenterX, logoCenterY, logoRadius, 0, Math.PI * 2);
-                ctx.lineWidth = 4;
-                ctx.strokeStyle = '#ffffff';
-                ctx.stroke();
-
-                // Nếu có nhãn phụ (badgeText), đặt gọn bên phải logo ở góc trên
-                const badgeText = badgeInput.value.trim().toUpperCase();
-                if (badgeText) {
-                    ctx.save();
-                    ctx.font = '800 28px Inter, sans-serif';
-                    const textMetrics = ctx.measureText(badgeText);
-                    const badgePadX = 28;
-                    const badgeW = textMetrics.width + badgePadX * 2;
-                    const badgeH = 58;
-                    const badgeX = logoCenterX + logoRadius + 24;
-                    const badgeY = logoCenterY - badgeH / 2;
-
-                    ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
-                    ctx.shadowBlur = 14;
-                    ctx.shadowOffsetY = 5;
-
-                    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-                    drawRoundRect(ctx, badgeX, badgeY, badgeW, badgeH, 29);
-                    ctx.fill();
-
-                    ctx.shadowColor = 'transparent';
-                    ctx.fillStyle = '#ffffff';
-                    ctx.textAlign = 'left';
-                    ctx.textBaseline = 'middle';
-                    ctx.fillText(badgeText, badgeX + badgePadX, badgeY + badgeH / 2 + 2);
-                    ctx.restore();
-                }
-
-                // 2. Thẻ thông tin Size & Giá full hàng ngang ở phía dưới (chữ vẫn căn giữa chuẩn IG)
+                // 1. Thẻ trắng gọn vừa vặn chứa Size & Giá ở phía TRÊN (lớn & rõ ràng hơn)
                 const sizeStr = sizeInput.value.trim();
                 const sizeLabel = sizeStr ? `Size ${sizeStr}` : 'Size Liên Hệ';
                 const priceLabel = priceTextInput.value.trim() || '270.000đ';
-                const shopLabel = shopNameInput.value.trim() || 'Giày chính hãng 100%';
-
-                const cardMarginX = 32;
-                const cardW = OUTPUT_WIDTH - cardMarginX * 2;
-                const cardH = 224;
-                const cardX = cardMarginX;
-                const cardY = OUTPUT_HEIGHT - cardH - 32;
 
                 ctx.save();
-                ctx.shadowColor = 'rgba(0, 0, 0, 0.2)';
-                ctx.shadowBlur = 28;
+                ctx.font = '900 72px Inter, sans-serif';
+                const sizeW = ctx.measureText(sizeLabel).width;
+                ctx.font = '800 48px Inter, sans-serif';
+                const priceW = ctx.measureText(priceLabel).width;
+
+                const contentMaxW = Math.max(sizeW, priceW);
+                const cardW = Math.min(OUTPUT_WIDTH - 100, Math.max(420, contentMaxW + 110));
+                const cardH = 192;
+                const cardX = (OUTPUT_WIDTH - cardW) / 2;
+                const cardY = 34;
+
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
+                ctx.shadowBlur = 24;
                 ctx.shadowOffsetY = 8;
 
-                ctx.fillStyle = 'rgba(255, 255, 255, 0.97)';
-                drawRoundRect(ctx, cardX, cardY, cardW, cardH, 30);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+                drawRoundRect(ctx, cardX, cardY, cardW, cardH, 32);
                 ctx.fill();
 
                 ctx.shadowColor = 'transparent';
@@ -958,42 +865,95 @@
                 ctx.strokeStyle = 'rgba(226, 232, 240, 0.95)';
                 ctx.stroke();
 
-                // Căn giữa toàn bộ chữ theo trục dọc chính giữa hình
                 const centerX = OUTPUT_WIDTH / 2;
-                const maxTextWidth = cardW - 64;
+                const maxTopTextW = cardW - 48;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'alphabetic';
 
-                // Dòng 1: Size
+                // Dòng 1: Size (To đậm rõ nét)
                 ctx.fillStyle = '#0f172a';
-                let sizeFontSize = 60;
+                let sizeFontSize = 72;
                 ctx.font = `900 ${sizeFontSize}px Inter, sans-serif`;
-                while (ctx.measureText(sizeLabel).width > maxTextWidth && sizeFontSize > 38) {
+                while (ctx.measureText(sizeLabel).width > maxTopTextW && sizeFontSize > 42) {
                     sizeFontSize -= 2;
                     ctx.font = `900 ${sizeFontSize}px Inter, sans-serif`;
                 }
-                ctx.fillText(sizeLabel, centerX, cardY + 78);
+                ctx.fillText(sizeLabel, centerX, cardY + 86);
 
-                // Dòng 2: Giá
-                ctx.fillStyle = '#334155';
-                let priceFontSize = 40;
-                ctx.font = `700 ${priceFontSize}px Inter, sans-serif`;
-                while (ctx.measureText(priceLabel).width > maxTextWidth && priceFontSize > 26) {
+                // Dòng 2: Giá (To rõ ràng hơn)
+                ctx.fillStyle = '#1e293b';
+                let priceFontSize = 48;
+                ctx.font = `800 ${priceFontSize}px Inter, sans-serif`;
+                while (ctx.measureText(priceLabel).width > maxTopTextW && priceFontSize > 30) {
                     priceFontSize -= 2;
-                    ctx.font = `700 ${priceFontSize}px Inter, sans-serif`;
+                    ctx.font = `800 ${priceFontSize}px Inter, sans-serif`;
                 }
-                ctx.fillText(priceLabel, centerX, cardY + 134);
+                ctx.fillText(priceLabel, centerX, cardY + 154);
+                ctx.restore();
 
-                // Dòng 3: Giày chính hãng 100% (Màu cam nổi bật)
-                ctx.fillStyle = '#ea580c';
-                let shopFontSize = 28;
+                // Nếu có nhãn phụ (badgeText), đặt gọn ngay dưới thẻ Size/Giá
+                const badgeText = badgeInput.value.trim().toUpperCase();
+                if (badgeText) {
+                    ctx.save();
+                    ctx.font = '800 28px Inter, sans-serif';
+                    const textMetrics = ctx.measureText(badgeText);
+                    const badgePadX = 28;
+                    const badgeW = textMetrics.width + badgePadX * 2;
+                    const badgeH = 54;
+                    const badgeX = (OUTPUT_WIDTH - badgeW) / 2;
+                    const badgeY = cardY + cardH + 16;
+
+                    ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
+                    ctx.shadowBlur = 14;
+                    ctx.shadowOffsetY = 5;
+
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+                    drawRoundRect(ctx, badgeX, badgeY, badgeW, badgeH, 27);
+                    ctx.fill();
+
+                    ctx.shadowColor = 'transparent';
+                    ctx.fillStyle = '#ffffff';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(badgeText, OUTPUT_WIDTH / 2, badgeY + badgeH / 2 + 1);
+                    ctx.restore();
+                }
+
+                // 2. Dòng chữ màu cam nằm ở CHÍNH GIỮA và THẤP XUỐNG sát đáy ảnh (đã bỏ logo)
+                const shopLabel = shopNameInput.value.trim() || 'Giày 2hand chính hãng';
+                ctx.save();
+                let shopFontSize = 32;
                 ctx.font = `800 ${shopFontSize}px Inter, sans-serif`;
-                while (ctx.measureText(shopLabel).width > maxTextWidth && shopFontSize > 20) {
+                const maxBottomW = OUTPUT_WIDTH - 140;
+                while (ctx.measureText(shopLabel).width > maxBottomW && shopFontSize > 22) {
                     shopFontSize -= 1;
                     ctx.font = `800 ${shopFontSize}px Inter, sans-serif`;
                 }
-                ctx.fillText(shopLabel, centerX, cardY + 184);
 
+                const pillTextW = ctx.measureText(shopLabel).width;
+                const pillPadX = 36;
+                const pillW = pillTextW + pillPadX * 2;
+                const pillH = 60;
+                const pillX = (OUTPUT_WIDTH - pillW) / 2;
+                const pillY = OUTPUT_HEIGHT - pillH - 26;
+
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
+                ctx.shadowBlur = 16;
+                ctx.shadowOffsetY = 5;
+
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+                drawRoundRect(ctx, pillX, pillY, pillW, pillH, 30);
+                ctx.fill();
+
+                ctx.shadowColor = 'transparent';
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = 'rgba(226, 232, 240, 0.95)';
+                ctx.stroke();
+
+                ctx.fillStyle = '#ea580c';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(shopLabel, OUTPUT_WIDTH / 2, pillY + pillH / 2 + 1);
                 ctx.restore();
             }
 
@@ -1044,13 +1004,7 @@
             }
 
             downloadBtn.addEventListener('click', () => {
-                try {
-                    exportAndSaveImage();
-                } catch (err) {
-                    state.logoLoaded = false;
-                    renderCanvas();
-                    exportAndSaveImage();
-                }
+                exportAndSaveImage();
             });
 
             updatePricingAndRender();
