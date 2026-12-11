@@ -100,7 +100,7 @@
                             <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center"><i data-lucide="zap" class="w-4 h-4"></i></div>
                             <div>
                                 <h2 class="text-sm font-black text-slate-800 uppercase tracking-wide">Giày Nam</h2>
-                                <p class="text-[10px] text-slate-400 font-medium">Size 40 trở lên (Mua ≥2 đôi còn 350k/đôi)</p>
+                                <p class="text-[10px] text-slate-400 font-medium">Size 40 trở lên (Mua ≥2 đôi còn 300k/đôi)</p>
                             </div>
                         </div>
                     </div>
@@ -282,8 +282,8 @@
                             
                             <div class="text-[11px] text-slate-500 pt-1 space-y-0.5 border-t border-slate-200/70">
                                 <p>• <strong class="text-slate-700">Size ≤ 35:</strong> 200.000đ</p>
-                                <p>• <strong class="text-slate-700">Size 36 – 39:</strong> 270.000đ</p>
-                                <p>• <strong class="text-slate-700">Size ≥ 40:</strong> 380.000đ</p>
+                                <p>• <strong class="text-slate-700">Size 36 – 39:</strong> 270.000đ (Mua 2 đôi còn 250k)</p>
+                                <p>• <strong class="text-slate-700">Size ≥ 40:</strong> 350.000đ (Mua 2 đôi còn 300k)</p>
                             </div>
                         </div>
                     </div>
@@ -371,11 +371,11 @@
                 id: 's40_nam', 
                 group: 'grid-size-40', 
                 label: 'Giày Nam (40+)', 
-                subLabel: 'Mua ≥2 đôi: 350k/đôi',
-                priceSingle: 380000, 
-                priceBulk: 350000,
-                priceShort: '380k', 
-                bulkShort: '350k',
+                subLabel: 'Mua ≥2 đôi: 300k/đôi',
+                priceSingle: 350000, 
+                priceBulk: 300000,
+                priceShort: '350k', 
+                bulkShort: '300k',
                 gender: 'nam' 
             }
         ];
@@ -683,15 +683,15 @@
             function getPricingInfo(rawSizeStr) {
                 const match = String(rawSizeStr).replace(',', '.').match(/(\d+(\.\d+)?)/);
                 if (!match) {
-                    return { tier: 'Tùy chỉnh', text: '270.000đ' };
+                    return { tier: 'Tùy chỉnh', text: '270.000đ', promo: 'Mua 2 đôi giảm còn 250k' };
                 }
                 const num = parseFloat(match[1]);
                 if (num <= 35) {
-                    return { tier: 'Size ≤ 35', text: '200.000đ' };
+                    return { tier: 'Size ≤ 35', text: '200.000đ', promo: 'Mua 2 đôi giảm còn 180k' };
                 } else if (num > 35 && num < 40) {
-                    return { tier: 'Size 36 – 39', text: '270.000đ' };
+                    return { tier: 'Size 36 – 39', text: '270.000đ', promo: 'Mua 2 đôi giảm còn 250k' };
                 } else {
-                    return { tier: 'Size ≥ 40', text: '380.000đ' };
+                    return { tier: 'Size ≥ 40', text: '350.000đ', promo: 'Mua 2 đôi giảm còn 300k' };
                 }
             }
 
@@ -903,9 +903,9 @@
                     const badgeX = (OUTPUT_WIDTH - badgeW) / 2;
                     const badgeY = cardY + cardH + 16;
 
-                    ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
+                    ctx.shadowColor = 'rgba(0, 0, 0, 0.2)';
                     ctx.shadowBlur = 14;
-                    ctx.shadowOffsetY = 5;
+                    ctx.shadowOffsetY = 4;
 
                     ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
                     drawRoundRect(ctx, badgeX, badgeY, badgeW, badgeH, 27);
@@ -919,30 +919,43 @@
                     ctx.restore();
                 }
 
-                // 2. Dòng chữ màu cam nằm ở CHÍNH GIỮA và THẤP XUỐNG sát đáy ảnh (đã bỏ logo)
+                // 2. Cụm thông tin phía dưới: Dòng khuyến mãi mua 2 đôi (nằm trên) + Giày 2hand chính hãng (nằm dưới)
+                const pricingInfo = getPricingInfo(sizeInput.value);
+                const promoLabel = pricingInfo.promo;
                 const shopLabel = shopNameInput.value.trim() || 'Giày 2hand chính hãng';
+
                 ctx.save();
-                let shopFontSize = 32;
+                // Dòng dưới: Giày 2hand chính hãng
+                let shopFontSize = 31;
                 ctx.font = `800 ${shopFontSize}px Inter, sans-serif`;
                 const maxBottomW = OUTPUT_WIDTH - 140;
                 while (ctx.measureText(shopLabel).width > maxBottomW && shopFontSize > 22) {
                     shopFontSize -= 1;
                     ctx.font = `800 ${shopFontSize}px Inter, sans-serif`;
                 }
+                const shopTextW = ctx.measureText(shopLabel).width;
 
-                const pillTextW = ctx.measureText(shopLabel).width;
-                const pillPadX = 36;
-                const pillW = pillTextW + pillPadX * 2;
-                const pillH = 60;
+                // Dòng trên: Mua 2 đôi giảm còn 250k / 300k
+                let promoFontSize = 28;
+                ctx.font = `800 ${promoFontSize}px Inter, sans-serif`;
+                while (ctx.measureText(promoLabel).width > maxBottomW && promoFontSize > 20) {
+                    promoFontSize -= 1;
+                    ctx.font = `800 ${promoFontSize}px Inter, sans-serif`;
+                }
+                const promoTextW = ctx.measureText(promoLabel).width;
+
+                const pillPadX = 38;
+                const pillW = Math.max(shopTextW, promoTextW) + pillPadX * 2;
+                const pillH = 104;
                 const pillX = (OUTPUT_WIDTH - pillW) / 2;
-                const pillY = OUTPUT_HEIGHT - pillH - 26;
+                const pillY = OUTPUT_HEIGHT - pillH - 24;
 
                 ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
-                ctx.shadowBlur = 16;
-                ctx.shadowOffsetY = 5;
+                ctx.shadowBlur = 18;
+                ctx.shadowOffsetY = 6;
 
                 ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
-                drawRoundRect(ctx, pillX, pillY, pillW, pillH, 30);
+                drawRoundRect(ctx, pillX, pillY, pillW, pillH, 28);
                 ctx.fill();
 
                 ctx.shadowColor = 'transparent';
@@ -950,10 +963,18 @@
                 ctx.strokeStyle = 'rgba(226, 232, 240, 0.95)';
                 ctx.stroke();
 
-                ctx.fillStyle = '#ea580c';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText(shopLabel, OUTPUT_WIDTH / 2, pillY + pillH / 2 + 1);
+
+                // Vẽ dòng khuyến mãi (trên)
+                ctx.fillStyle = '#059669';
+                ctx.font = `800 ${promoFontSize}px Inter, sans-serif`;
+                ctx.fillText(promoLabel, OUTPUT_WIDTH / 2, pillY + 32);
+
+                // Vẽ dòng Giày 2hand chính hãng (dưới)
+                ctx.fillStyle = '#ea580c';
+                ctx.font = `800 ${shopFontSize}px Inter, sans-serif`;
+                ctx.fillText(shopLabel, OUTPUT_WIDTH / 2, pillY + 72);
                 ctx.restore();
             }
 
