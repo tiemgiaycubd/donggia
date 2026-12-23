@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Bán Hàng - Đồng Giá</title>
+    <title>Bán Hàng & Quản Trị Kho - Đồng Giá</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,15 +22,26 @@
         .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
         .tap-highlight-none { -webkit-tap-highlight-color: transparent; }
         #editor-canvas { touch-action: none; }
+        .bulk-cb { width: 22px; height: 22px; cursor: pointer; accent-color: #4F46E5; }
     </style>
 </head>
-<body class="h-full flex flex-col overflow-hidden text-slate-800 font-sans tap-highlight-none select-none">
+<body class="h-full h-[100dvh] flex flex-col overflow-hidden text-slate-800 font-sans tap-highlight-none select-none">
 
+    <!-- Màn hình chờ toàn cục -->
     <div id="global-loading" class="loading-overlay" style="display: none;">
         <div class="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-        <p class="mt-4 text-sm font-bold text-slate-600 animate-pulse">Đang tải...</p>
+        <p id="global-loading-text" class="mt-4 text-sm font-bold text-slate-600 animate-pulse">Đang xử lý...</p>
     </div>
 
+    <!-- Custom Confirm / Alert Dialog -->
+    <div id="customDialog" class="fixed inset-0 bg-black/60 z-[200] hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl text-center">
+            <h3 id="dialogMessage" class="text-slate-800 font-bold text-sm mb-4 whitespace-pre-line">Thông báo</h3>
+            <div id="dialogButtons" class="flex gap-3 justify-center"></div>
+        </div>
+    </div>
+
+    <!-- Header -->
     <header class="bg-gradient-to-r from-indigo-700 via-indigo-600 to-violet-600 text-white px-4 py-3 flex items-center justify-between shrink-0 shadow-md z-20">
         <div class="flex items-center space-x-3">
             <div class="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm shrink-0 border border-white/20">
@@ -43,33 +54,36 @@
                 </div>
             </div>
         </div>
-        <button id="header-reset-btn" onclick="resetAllSelections()" class="p-2.5 bg-white/15 hover:bg-white/25 active:scale-95 rounded-xl transition shrink-0" title="Tạo mới">
+        <button type="button" id="header-reset-btn" onclick="resetAllSelections()" class="p-2.5 bg-white/15 hover:bg-white/25 active:scale-95 rounded-xl transition shrink-0" title="Tạo mới">
             <i data-lucide="refresh-ccw" class="w-5 h-5"></i>
         </button>
     </header>
 
-    <!-- THANH CHUYỂN TAB CHỨC NĂNG -->
-    <nav class="bg-white border-b border-slate-200 px-3 py-2 shrink-0 z-10 shadow-sm">
-        <div class="max-w-lg mx-auto grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
-            <button type="button" id="tab-btn-pos" onclick="switchMainTab('pos')" class="py-2 px-3 rounded-lg bg-white text-indigo-600 shadow-sm font-black text-xs sm:text-sm flex items-center justify-center space-x-1.5 transition">
-                <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+    <!-- THANH CHUYỂN 3 TAB CHỨC NĂNG -->
+    <nav class="bg-white border-b border-slate-200 px-2.5 py-2 shrink-0 z-10 shadow-sm">
+        <div class="max-w-4xl mx-auto grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+            <button type="button" id="tab-btn-pos" onclick="switchMainTab('pos')" class="py-2 px-1.5 rounded-lg bg-white text-indigo-600 shadow-sm font-black text-[11px] sm:text-sm flex items-center justify-center space-x-1 transition whitespace-nowrap">
+                <i data-lucide="shopping-bag" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
                 <span>Bán Hàng</span>
             </button>
-            <button type="button" id="tab-btn-ig" onclick="switchMainTab('ig')" class="py-2 px-3 rounded-lg text-slate-500 hover:text-slate-800 font-bold text-xs sm:text-sm flex items-center justify-center space-x-1.5 transition">
-                <i data-lucide="image-plus" class="w-4 h-4"></i>
-                <span>Chỉnh Sửa Ảnh IG</span>
+            <button type="button" id="tab-btn-upload" onclick="switchMainTab('upload')" class="py-2 px-1.5 rounded-lg text-slate-500 hover:text-slate-800 font-bold text-[11px] sm:text-sm flex items-center justify-center space-x-1 transition whitespace-nowrap">
+                <i data-lucide="upload-cloud" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+                <span>Up Ảnh Lên Web</span>
+            </button>
+            <button type="button" id="tab-btn-album" onclick="switchMainTab('album')" class="py-2 px-1.5 rounded-lg text-slate-500 hover:text-slate-800 font-bold text-[11px] sm:text-sm flex items-center justify-center space-x-1 transition whitespace-nowrap">
+                <i data-lucide="images" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+                <span>Album Size</span>
             </button>
         </div>
     </nav>
 
     <div id="toast-container" class="fixed top-28 right-4 left-4 z-50 flex flex-col space-y-2 pointer-events-none items-end"></div>
 
-    <main id="main-scroll-container" class="flex-1 overflow-y-auto bg-slate-100 relative pb-10 no-scrollbar">
+    <main id="main-scroll-container" class="flex-1 overflow-y-auto bg-slate-100 relative pb-10 pb-safe no-scrollbar">
         <!-- TAB 1: BÁN HÀNG -->
         <section id="view-tab-pos" class="p-3.5 space-y-3.5 max-w-lg mx-auto block">
-            
             <form id="form-ban-giay" onsubmit="submitBanGiay(event)" class="space-y-3.5">
-                
+
                 <!-- GIÀY NỮ & KID -->
                 <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
                     <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
@@ -123,7 +137,7 @@
                     </div>
                     <div class="grid grid-cols-12 gap-2 items-center">
                         <div class="col-span-7 relative">
-                            <input type="number" id="custom-price" placeholder="Nhập giá (150)..." onfocus="handleCustomPriceFocus()" oninput="handleCustomPriceInput()" onblur="handleCustomPriceBlur()" class="w-full pl-3 pr-10 py-2.5 bg-amber-50/60 border border-amber-300 rounded-xl text-sm font-black text-amber-800 placeholder-amber-400 focus:ring-2 focus:ring-amber-500 focus:bg-white focus:outline-none transition">
+                            <input type="number" id="custom-price" step="any" placeholder="Nhập giá (150)..." onfocus="handleCustomPriceFocus()" oninput="handleCustomPriceInput()" onblur="handleCustomPriceBlur()" class="w-full pl-3 pr-12 py-2.5 bg-amber-50/60 border border-amber-300 rounded-xl text-sm font-black text-amber-800 placeholder-amber-400 focus:ring-2 focus:ring-amber-500 focus:bg-white focus:outline-none transition">
                             <span class="absolute right-3 top-3 text-[11px] font-bold text-amber-600 pointer-events-none">.000đ</span>
                         </div>
                         <div class="col-span-5 flex items-center bg-slate-100 rounded-xl p-1 border border-slate-200">
@@ -138,7 +152,7 @@
                 <!-- CHÚ THÍCH & THANH TOÁN & ẢNH -->
                 <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-3">
                     <div>
-                        <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5 block">Chú thích đơn hàng</label>
+                        <label for="ban-ghichu" class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5 block">Chú thích đơn hàng</label>
                         <input type="text" id="ban-ghichu" placeholder="Ghi chú thêm (Mặc định: Khách vãng lai)" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:bg-white focus:outline-none transition">
                     </div>
 
@@ -191,21 +205,21 @@
             </form>
         </section>
 
-        <!-- TAB 2: CHỈNH SỬA ẢNH INSTAGRAM VUÔNG CHUẨN 1:1 (1080x1080) -->
-        <section id="view-tab-ig" class="hidden p-3.5 sm:p-6 max-w-4xl mx-auto space-y-4">
-            <!-- Header công cụ ảnh -->
-            <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 flex items-center justify-center text-white font-black text-sm shadow">
-                        IG
+        <!-- TAB 2: UP ẢNH LÊN WEB (1080x1080) -->
+        <section id="view-tab-upload" class="hidden p-3.5 sm:p-6 max-w-4xl mx-auto space-y-4">
+            <!-- Header công cụ up ảnh -->
+            <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-violet-600 to-blue-500 flex items-center justify-center text-white shadow shrink-0">
+                        <i data-lucide="upload-cloud" class="w-5 h-5"></i>
                     </div>
-                    <div>
-                        <h2 class="font-bold text-sm sm:text-base leading-tight text-slate-900">Tạo Ảnh IG Vuông (1080×1080)</h2>
-                        <p class="text-[11px] text-slate-500">Chuẩn 1:1 • Không bao giờ bị cắt viền khi đăng</p>
+                    <div class="min-w-0">
+                        <h2 class="font-bold text-sm sm:text-base leading-tight text-slate-900 truncate">Up Ảnh Lên Web (1:1)</h2>
+                        <p class="text-[11px] text-slate-500 truncate">Chụp/chọn ảnh vuông • Gắn Size & Giá tự động</p>
                     </div>
                 </div>
                 <label for="ig-image-upload" class="cursor-pointer bg-slate-900 hover:bg-slate-800 active:scale-95 transition text-white text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl shadow-sm flex items-center gap-1.5 shrink-0">
-                    <i data-lucide="image" class="w-4 h-4"></i>
+                    <i data-lucide="camera" class="w-4 h-4"></i>
                     <span>Chọn ảnh</span>
                 </label>
                 <input type="file" id="ig-image-upload" accept="image/*" class="hidden">
@@ -217,29 +231,34 @@
                     <div class="w-full max-w-[380px] bg-white p-2.5 rounded-2xl shadow-md border border-slate-200/80">
                         <div class="relative w-full aspect-square rounded-xl overflow-hidden bg-slate-200 select-none">
                             <canvas id="editor-canvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
-                            
+
                             <!-- Trạng thái chưa chọn ảnh -->
                             <div id="ig-empty-state" onclick="document.getElementById('ig-image-upload').click()" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-100/90 text-center p-6 cursor-pointer hover:bg-slate-200/70 transition">
                                 <div class="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center mb-3 text-slate-400">
                                     <i data-lucide="plus" class="w-7 h-7"></i>
                                 </div>
                                 <p class="font-bold text-slate-700 text-sm">Chưa có ảnh giày</p>
-                                <p class="text-xs text-slate-500 mt-1">Chạm vào đây hoặc nút "Chọn ảnh" để tải ảnh lên</p>
+                                <p class="text-xs text-slate-500 mt-1">Chạm vào đây hoặc nút "Chọn ảnh" để chụp / tải ảnh</p>
                             </div>
                         </div>
 
-                        <!-- Nút căn giữa -->
-                        <div class="mt-3 px-1 flex items-center justify-between gap-3">
-                            <span class="text-xs font-medium text-slate-500">Tự động lấp đầy khung vuông (kéo để chỉnh)</span>
-                            <button type="button" id="ig-reset-pos-btn" class="text-xs font-semibold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition whitespace-nowrap">
-                                Căn giữa
-                            </button>
+                        <!-- Nút căn giữa & xóa ảnh -->
+                        <div class="mt-3 px-1 flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-medium text-slate-500 truncate">Kéo chỉnh · Cuộn/chụm zoom</span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" id="ig-clear-img-btn" class="hidden text-xs font-semibold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 px-2.5 py-1.5 rounded-lg transition whitespace-nowrap">
+                                    Xóa ảnh
+                                </button>
+                                <button type="button" id="ig-reset-pos-btn" class="text-xs font-semibold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition whitespace-nowrap">
+                                    Căn giữa
+                                </button>
+                            </div>
                         </div>
                     </div>
-                    <p class="text-[11px] text-slate-500 mt-2 text-center">Mẹo: Kéo trực tiếp trên ảnh để căn chỉnh đôi giày vào giữa khung</p>
+                    <p class="text-[11px] text-slate-500 mt-2 text-center">Kéo để căn giữa · Chụm 2 ngón để phóng to/thu nhỏ</p>
                 </div>
 
-                <!-- Cột phải: Bảng điều khiển Size, Giá & Xuất ảnh -->
+                <!-- Cột phải: Bảng điều khiển Size, Giá & Nút Up Ảnh -->
                 <div class="lg:col-span-6 space-y-4">
                     <!-- Card 1: Size & Tự động tính giá -->
                     <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-4">
@@ -248,10 +267,10 @@
                             <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Tự động điền giá</span>
                         </div>
 
-                        <!-- Nút chọn nhanh size tới 46 -->
+                        <!-- Nút chọn nhanh size (Kid -> 46) -->
                         <div>
-                            <label class="block text-xs font-semibold text-slate-500 mb-2">Chọn nhanh size (35 – 46):</label>
-                            <div class="grid grid-cols-6 gap-1.5" id="ig-quick-sizes"></div>
+                            <label class="block text-xs font-semibold text-slate-500 mb-2">Chọn nhanh size (Kid, 33 – 46):</label>
+                            <div class="grid grid-cols-5 gap-1.5" id="ig-quick-sizes"></div>
                         </div>
 
                         <!-- Nhập Size & Nhãn -->
@@ -279,146 +298,383 @@
                                 <span id="ig-tier-badge" class="text-[11px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md">Size 36 – 39</span>
                             </div>
                             <input type="text" id="ig-price-text-input" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-900 text-sm focus:border-slate-900 outline-none">
-                            
+
                             <div class="text-[11px] text-slate-500 pt-1 space-y-0.5 border-t border-slate-200/70">
-                                <p>• <strong class="text-slate-700">Size ≤ 35:</strong> 200.000đ</p>
+                                <p>• <strong class="text-slate-700">Size Kid / ≤ 35.5:</strong> 200.000đ</p>
                                 <p>• <strong class="text-slate-700">Size 36 – 39:</strong> 270.000đ (Mua 2 đôi còn 250k)</p>
                                 <p>• <strong class="text-slate-700">Size ≥ 40:</strong> 350.000đ (Mua 2 đôi còn 300k)</p>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Nút xuất ảnh -->
+                    <!-- Nút UP ẢNH LÊN WEB -->
                     <div class="space-y-2 pb-4">
-                        <button type="button" id="ig-download-btn" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-slate-900 to-slate-800 hover:from-black hover:to-slate-900 active:scale-[0.99] text-white font-bold text-base shadow-lg shadow-slate-900/15 flex items-center justify-center gap-2 transition cursor-pointer">
-                            <i data-lucide="download" class="w-5 h-5"></i>
-                            <span>Lưu / Tải Ảnh Chuẩn IG (1080×1080)</span>
+                        <button type="button" id="ig-upload-web-btn" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 active:scale-[0.99] text-white font-bold text-base shadow-lg shadow-indigo-600/20 flex items-center justify-center gap-2 transition cursor-pointer">
+                            <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+                            <span>Up Ảnh Lên Web</span>
                         </button>
-                        <p class="text-[11px] text-slate-500 text-center">Tỷ lệ vuông 1:1 siêu nét • Up đơn lẻ hay nhiều ảnh cùng lúc đều hiện đủ 100%</p>
+                        <p class="text-[11px] text-slate-500 text-center">Ảnh vuông 1080×1080 tự động nén, tải lên ImageKit & lưu vào Album Size</p>
                     </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: ALBUM THEO SIZE (CÓ NÚT TẢI VỀ, SỬA, XÓA) -->
+        <section id="view-tab-album" class="hidden p-3.5 sm:p-5 max-w-5xl mx-auto space-y-4">
+            <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-sm text-slate-700 shrink-0">Lọc Size:</span>
+                        <select id="filterInventorySize" onchange="loadInventory()" class="border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold bg-slate-50 outline-none focus:border-indigo-500">
+                            <option value="ALL">Tất cả size</option>
+                        </select>
+                    </div>
+                    <div class="text-xs font-bold text-slate-500">
+                        Đang hiển thị: <span id="countAvailable" class="text-indigo-600 font-black">0</span> đôi
+                    </div>
+                </div>
+
+                <!-- Nút hành động hàng loạt -->
+                <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 justify-between">
+                    <button type="button" id="btn-select-all-bulk" onclick="selectAllBulk()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold py-2 px-3 rounded-xl transition flex items-center gap-1">
+                        <i data-lucide="check-square" class="w-3.5 h-3.5"></i>
+                        <span id="selectAllLabel">Chọn tất cả</span>
+                    </button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" id="btn-download-bulk" onclick="downloadSelectedBulk()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2 px-3 rounded-xl shadow-sm transition flex items-center gap-1">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            <span>Tải</span>
+                            <span id="downloadCount">0</span>
+                        </button>
+                        <button type="button" id="btn-delete-bulk" onclick="deleteSelectedBulk()" class="bg-red-500 hover:bg-red-600 text-white text-xs font-bold py-2 px-3 rounded-xl shadow-sm transition flex items-center gap-1">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            <span>Xóa</span>
+                            <span id="deleteCount">0</span>
+                        </button>
+                        <button type="button" onclick="nukeEverything()" class="bg-slate-900 hover:bg-black text-white text-xs font-bold py-2 px-3 rounded-xl shadow-sm transition flex items-center gap-1">
+                            <i data-lucide="skull" class="w-3.5 h-3.5"></i>
+                            <span>Xóa Toàn Bộ</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="adminProductList" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 pb-6">
+                <div class="col-span-full py-16 text-center text-slate-400 bg-white rounded-2xl border border-slate-200">
+                    <i data-lucide="loader" class="w-8 h-8 mx-auto mb-2 animate-spin opacity-60"></i>
+                    <p class="text-sm font-bold">Đang tải album kho hàng...</p>
                 </div>
             </div>
         </section>
     </main>
 
-    <!-- MODAL LƯU ẢNH TRÊN ĐIỆN THOẠI (iOS / Safari Fallback) -->
-    <div id="ig-mobile-save-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-sm w-full p-4 space-y-3 text-center shadow-2xl">
-            <div class="flex items-center justify-between">
-                <span class="font-bold text-sm text-slate-900">Ảnh đã sẵn sàng (1080 × 1080)</span>
-                <button type="button" id="ig-close-modal-btn" class="text-slate-400 hover:text-slate-800 p-1 rounded-lg">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
+    <!-- MODAL CHỈNH SỬA SẢN PHẨM -->
+    <div id="editModal" class="fixed inset-0 bg-black/60 z-[100] hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-2xl relative">
+            <button type="button" onclick="closeEditModal()" class="absolute top-3 right-3 text-slate-400 hover:text-slate-800 p-1 rounded-lg">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <h3 class="font-bold text-lg mb-4 text-slate-800 border-b pb-2 flex items-center gap-2">
+                <i data-lucide="pencil" class="w-4 h-4 text-indigo-600"></i>
+                <span>Sửa thông tin giày</span>
+            </h3>
+
+            <input type="hidden" id="edit-id">
+            <div class="space-y-3">
+                <div>
+                    <label for="edit-size" class="block text-xs font-bold text-slate-600 mb-1">Size</label>
+                    <input type="text" id="edit-size" class="w-full border border-slate-300 p-2.5 rounded-xl bg-slate-50 font-bold outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label for="edit-price" class="block text-xs font-bold text-slate-600 mb-1">Giá bán (VNĐ)</label>
+                    <input type="number" id="edit-price" min="1" class="w-full border border-slate-300 p-2.5 rounded-xl bg-slate-50 font-black text-indigo-600 outline-none text-lg focus:border-indigo-500">
+                </div>
             </div>
-            <p class="text-xs text-blue-600 font-semibold bg-blue-50 py-1.5 px-3 rounded-lg">
-                Trên điện thoại: Nhấn giữ vào ảnh bên dưới → Chọn "Lưu vào Ảnh"
-            </p>
-            <div class="max-h-[60vh] overflow-auto rounded-xl border border-slate-200 bg-slate-100">
-                <img id="ig-exported-preview-img" src="" alt="Ảnh thành phẩm" class="w-full h-auto block">
+
+            <div class="flex gap-2 mt-6">
+                <button type="button" onclick="closeEditModal()" class="flex-1 bg-slate-100 text-slate-700 font-bold py-3 rounded-xl hover:bg-slate-200 transition">Hủy bỏ</button>
+                <button type="button" onclick="saveEdit()" class="flex-1 bg-slate-900 text-white font-bold py-3 rounded-xl shadow-lg hover:bg-black transition">Lưu lại</button>
             </div>
         </div>
     </div>
 
-    <!-- FIREBASE -->
+    <!-- KẾT NỐI 2 FIREBASE: DOANH THU (pos) & KHO BÉ XÍU CŨ (bexiu-admin) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-        const firebaseConfig = {
-            apiKey: "AIzaSyAWRBa3-QI8QG6kfP2J_qzgbpDz2_GJPp8", authDomain: "doanhthu-73ade.firebaseapp.com",
-            projectId: "doanhthu-73ade", storageBucket: "doanhthu-73ade.firebasestorage.app",
-            messagingSenderId: "449682329782", appId: "1:449682329782:web:94974d346a4b49f8651617"
+        import { initializeFirestore, collection, addDoc, onSnapshot, serverTimestamp, doc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        // 1. Firebase doanh thu bán hàng (doanhthu-73ade)
+        const posFirebaseConfig = {
+            apiKey: "AIzaSyAWRBa3-QI8QG6kfP2J_qzgbpDz2_GJPp8",
+            authDomain: "doanhthu-73ade.firebaseapp.com",
+            projectId: "doanhthu-73ade",
+            storageBucket: "doanhthu-73ade.firebasestorage.app",
+            messagingSenderId: "449682329782",
+            appId: "1:449682329782:web:94974d346a4b49f8651617"
         };
-        const app = initializeApp(firebaseConfig);
-        window.firebaseDb = getFirestore(app);
+        const posApp = initializeApp(posFirebaseConfig, 'pos-sales');
+        window.firebaseDb = initializeFirestore(posApp, { experimentalForceLongPolling: true });
         window.fbAddDoc = addDoc;
         window.fbCollection = collection;
+
+        // 2. Firebase kho hàng Bé Xíu mới (tiemgiaybexiu2 / collection shoes - đồng bộ tiemgiaybexiu.html)
+        const adminFirebaseConfig = {
+            apiKey: "AIzaSyAO4SHdKbeD64DGRHVCJ26XxermH1Np0c8",
+            authDomain: "tiemgiaybexiu2.firebaseapp.com",
+            projectId: "tiemgiaybexiu2",
+            storageBucket: "tiemgiaybexiu2.firebasestorage.app",
+            messagingSenderId: "433559060872",
+            appId: "1:433559060872:web:18175e4ffa2c5e53dffa3d"
+        };
+        const adminApp = initializeApp(adminFirebaseConfig, 'bexiu-admin');
+        window.adminDb = initializeFirestore(adminApp, { experimentalForceLongPolling: true });
+        window.adminFs = { collection, addDoc, onSnapshot, serverTimestamp, doc, updateDoc, deleteDoc };
+
+        if (typeof window.initAdminAlbum === 'function') {
+            window.initAdminAlbum();
+        }
     </script>
 
     <script>
         const APP_CONFIG = {
-            firestoreCollection: 'don_ban_dong_gia', 
+            firestoreCollection: 'don_ban_dong_gia',
             imageKitFolder: '/tiem_giay_dong_gia',
             imageKitPrivateKey: 'private_ExWH6CRnZTHEsSUkW7iC1GnmhLc=',
             telegramToken: '8965725827:AAHfHSqjLAmspcMVRayZI8buJVN6MNJMEqs',
             telegramChat: '8511070091'
         };
+        // IMAGEKIT KHO ẢNH WEB BÉ XÍU (tạm giữ khóa cũ - gửi file /up/ của Tiệm Giày Cũ Bình Dương để đổi sang ImageKit chung)
+        const IK_PUBLIC_KEY = "public_TpeJE8MFvbvFRcBM4tQkurCc/0I=";
+        const IK_PRIVATE_KEY = "private_ayTs6CE91ZpBtxpipgz2GmpKdjU=";
+        const ADMIN_SHOES_COLLECTION = "shoes";
 
-        // Cấu hình bảng giá mới với giá lẻ (priceSingle) và giá sỉ/combo từ 2 đôi (priceBulk)
+        // Cấu hình bảng giá bán hàng
         const SHOE_TIERS = [
-            { 
-                id: 's35_all', 
-                group: 'grid-size-35', 
-                label: 'Giày Size ≤35', 
+            {
+                id: 's35_all',
+                group: 'grid-size-35',
+                label: 'Giày Size ≤35',
                 subLabel: 'Mua ≥2 đôi: 180k/đôi',
-                priceSingle: 200000, 
+                priceSingle: 200000,
                 priceBulk: 180000,
-                priceShort: '200k', 
+                priceShort: '200k',
                 bulkShort: '180k',
-                gender: 'nu' 
+                gender: 'nu'
             },
-            { 
-                id: 's36_39_all', 
-                group: 'grid-size-36-39', 
-                label: 'Giày Size 36 - 39', 
+            {
+                id: 's36_39_all',
+                group: 'grid-size-36-39',
+                label: 'Giày Size 36 - 39',
                 subLabel: 'Mua ≥2 đôi: 250k/đôi',
-                priceSingle: 270000, 
+                priceSingle: 270000,
                 priceBulk: 250000,
-                priceShort: '270k', 
+                priceShort: '270k',
                 bulkShort: '250k',
-                gender: 'nu' 
+                gender: 'nu'
             },
-            { 
-                id: 's40_nam', 
-                group: 'grid-size-40', 
-                label: 'Giày Nam (40+)', 
+            {
+                id: 's40_nam',
+                group: 'grid-size-40',
+                label: 'Giày Nam (40+)',
                 subLabel: 'Mua ≥2 đôi: 300k/đôi',
-                priceSingle: 350000, 
+                priceSingle: 350000,
                 priceBulk: 300000,
-                priceShort: '350k', 
+                priceShort: '350k',
                 bulkShort: '300k',
-                gender: 'nam' 
+                gender: 'nam'
             }
         ];
+
+        const ALBUM_SIZES = ['Kid', '33', '33.5', '34', '34.5', '35', '35.5', '36', '36.5', '37', '37.5', '38', '38.5', '39', '39.5', '40', '41', '42', '43', '44', '45', '46'];
 
         let selectedQuantities = {};
         SHOE_TIERS.forEach(t => selectedQuantities[t.id] = 0);
         let customGender = 'nu';
         let currentPaymentMethod = 'Tiền mặt';
+        let allProductsRaw = [];
+        let albumSubscribed = false;
+
+        // ============================================================
+        // HỖ TRỢ GIAO DIỆN & DIALOG
+        // ============================================================
+        function showGlobalLoading(text = 'Đang xử lý...') {
+            document.getElementById('global-loading-text').innerText = text;
+            document.getElementById('global-loading').style.display = 'flex';
+        }
+        function hideGlobalLoading() {
+            document.getElementById('global-loading').style.display = 'none';
+        }
+
+        function showDialogAlert(msg) {
+            document.getElementById('dialogMessage').innerText = msg;
+            document.getElementById('dialogButtons').innerHTML = `<button type="button" onclick="closeDialog()" class="px-6 py-2.5 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 transition w-full">OK</button>`;
+            document.getElementById('customDialog').classList.remove('hidden');
+        }
+        function showDialogConfirm(msg, onConfirm) {
+            document.getElementById('dialogMessage').innerText = msg;
+            window.currentConfirmCallback = onConfirm;
+            document.getElementById('dialogButtons').innerHTML = `
+                <button type="button" onclick="closeDialog()" class="flex-1 px-5 py-2.5 bg-slate-200 text-slate-800 font-bold rounded-xl hover:bg-slate-300 transition">Hủy</button>
+                <button type="button" onclick="executeConfirm()" class="flex-1 px-5 py-2.5 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition">Đồng ý</button>
+            `;
+            document.getElementById('customDialog').classList.remove('hidden');
+        }
+        function closeDialog() {
+            document.getElementById('customDialog').classList.add('hidden');
+            window.currentConfirmCallback = null;
+        }
+        function executeConfirm() {
+            const cb = window.currentConfirmCallback;
+            closeDialog();
+            if (typeof cb === 'function') cb();
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (!document.getElementById('customDialog').classList.contains('hidden')) {
+                    closeDialog();
+                } else if (!document.getElementById('editModal').classList.contains('hidden')) {
+                    closeEditModal();
+                }
+            }
+        });
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function normalizeShoeSize(raw) {
+            const s = String(raw ?? '')
+                .trim()
+                .replace(/^size\s*/i, '')
+                .replace(/(\d),(\d)/g, '$1.$2')
+                .trim();
+            if (!s) return '';
+            if (s.toLowerCase() === 'kid') return 'Kid';
+            return s;
+        }
+
+        function parseTimestamp(val) {
+            if (!val) return 0;
+            if (typeof val.toMillis === 'function') return val.toMillis();
+            if (typeof val.seconds === 'number') return val.seconds * 1000;
+            if (val instanceof Date) return val.getTime();
+            if (typeof val === 'number') return val;
+            const parsed = Date.parse(val);
+            return Number.isNaN(parsed) ? 0 : parsed;
+        }
+
+        function formatMoney(a) {
+            return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(a || 0);
+        }
+
+        function showToast(msg, type = 'success') {
+            const c = document.getElementById('toast-container');
+            const t = document.createElement('div');
+            t.className = `${type === 'danger' ? 'bg-red-600' : (type === 'warning' ? 'bg-amber-500' : 'bg-emerald-600')} text-white flex items-center space-x-2 px-4 py-3 rounded-xl shadow-lg text-xs font-bold transform translate-y-2 opacity-0 transition duration-300`;
+            t.innerHTML = `<i data-lucide="${type === 'danger' ? 'alert-circle' : (type === 'warning' ? 'info' : 'check-circle-2')}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(msg)}</span>`;
+            c.appendChild(t);
+            lucide.createIcons();
+            setTimeout(() => t.classList.remove('translate-y-2', 'opacity-0'), 30);
+            setTimeout(() => {
+                t.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => t.remove(), 300);
+            }, 2600);
+        }
+
+        function populateAlbumFilterSelect() {
+            const filterSelect = document.getElementById('filterInventorySize');
+            if (!filterSelect) return;
+            filterSelect.innerHTML = '<option value="ALL">Tất cả size</option>';
+            ALBUM_SIZES.forEach(sz => {
+                const opt = document.createElement('option');
+                opt.value = sz;
+                opt.textContent = sz === 'Kid' ? 'Size Kid' : `Size ${sz}`;
+                filterSelect.appendChild(opt);
+            });
+        }
 
         window.onload = function() {
             renderPresetGrids();
-            initIgPhotoEditor();
+            populateAlbumFilterSelect();
+            initUploadPhotoEditor();
+            if (typeof window.initAdminAlbum === 'function') {
+                window.initAdminAlbum();
+            }
             lucide.createIcons();
         };
 
-        // Chuyển đổi giữa tab Bán Hàng và tab Chỉnh Sửa Ảnh
+        // ============================================================
+        // CHUYỂN TAB (BÁN HÀNG / UP ẢNH LÊN WEB / ALBUM SIZE)
+        // ============================================================
         function switchMainTab(tab) {
-            const posView = document.getElementById('view-tab-pos');
-            const igView = document.getElementById('view-tab-ig');
-            const posBtn = document.getElementById('tab-btn-pos');
-            const igBtn = document.getElementById('tab-btn-ig');
+            const views = {
+                pos: document.getElementById('view-tab-pos'),
+                upload: document.getElementById('view-tab-upload'),
+                album: document.getElementById('view-tab-album')
+            };
+            const btns = {
+                pos: document.getElementById('tab-btn-pos'),
+                upload: document.getElementById('tab-btn-upload'),
+                album: document.getElementById('tab-btn-album')
+            };
             const resetBtn = document.getElementById('header-reset-btn');
 
+            Object.keys(views).forEach(k => {
+                if (k === tab) {
+                    views[k].classList.remove('hidden');
+                    btns[k].className = "py-2 px-1.5 rounded-lg bg-white text-indigo-600 shadow-sm font-black text-[11px] sm:text-sm flex items-center justify-center space-x-1 transition whitespace-nowrap";
+                } else {
+                    views[k].classList.add('hidden');
+                    btns[k].className = "py-2 px-1.5 rounded-lg text-slate-500 hover:text-slate-800 font-bold text-[11px] sm:text-sm flex items-center justify-center space-x-1 transition whitespace-nowrap";
+                }
+            });
+
             if (tab === 'pos') {
-                posView.classList.remove('hidden');
-                igView.classList.add('hidden');
-                posBtn.className = "py-2 px-3 rounded-lg bg-white text-indigo-600 shadow-sm font-black text-xs sm:text-sm flex items-center justify-center space-x-1.5 transition";
-                igBtn.className = "py-2 px-3 rounded-lg text-slate-500 hover:text-slate-800 font-bold text-xs sm:text-sm flex items-center justify-center space-x-1.5 transition";
                 resetBtn.classList.remove('invisible');
             } else {
-                posView.classList.add('hidden');
-                igView.classList.remove('hidden');
-                igBtn.className = "py-2 px-3 rounded-lg bg-white text-indigo-600 shadow-sm font-black text-xs sm:text-sm flex items-center justify-center space-x-1.5 transition";
-                posBtn.className = "py-2 px-3 rounded-lg text-slate-500 hover:text-slate-800 font-bold text-xs sm:text-sm flex items-center justify-center space-x-1.5 transition";
                 resetBtn.classList.add('invisible');
-                if (typeof window.renderIgCanvas === 'function') window.renderIgCanvas();
             }
+
+            if (tab === 'upload' && typeof window.renderUploadCanvas === 'function') {
+                window.renderUploadCanvas();
+            }
+            if (tab === 'album') {
+                loadInventory();
+            }
+
             document.getElementById('main-scroll-container').scrollTop = 0;
+            lucide.createIcons();
         }
 
+        // ============================================================
+        // TAB 1: BÁN HÀNG ĐỒNG GIÁ
+        // ============================================================
         function copyWifi() {
-            const el = document.createElement('textarea'); el.value = '0378155320'; document.body.appendChild(el);
-            el.select(); document.execCommand('copy'); document.body.removeChild(el); showToast('Đã copy WIFI: 0378155320', 'success');
+            const fallbackCopy = () => {
+                const el = document.createElement('textarea');
+                el.value = '0378155320';
+                el.setAttribute('readonly', '');
+                el.style.position = 'fixed';
+                el.style.opacity = '0';
+                document.body.appendChild(el);
+                el.select();
+                document.execCommand('copy');
+                document.body.removeChild(el);
+                showToast('Đã copy WIFI: 0378155320', 'success');
+            };
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText('0378155320')
+                    .then(() => showToast('Đã copy WIFI: 0378155320', 'success'))
+                    .catch(fallbackCopy);
+            } else {
+                fallbackCopy();
+            }
         }
 
         function getEffectiveUnitPrice(tier, qty) {
@@ -427,99 +683,223 @@
 
         function renderPresetGrids() {
             ['grid-size-35', 'grid-size-36-39', 'grid-size-40'].forEach(groupId => {
-                const container = document.getElementById(groupId); 
+                const container = document.getElementById(groupId);
                 if (!container) return;
                 container.innerHTML = '';
                 const items = SHOE_TIERS.filter(t => t.group === groupId);
                 items.forEach(item => {
-                    const qty = selectedQuantities[item.id] || 0; 
-                    const isSelected = qty > 0;
-                    const isBulk = qty >= 2;
-                    
                     const card = document.createElement('div');
-                    card.className = `relative rounded-xl p-3 border transition-all duration-200 cursor-pointer flex items-center justify-between ${isSelected ? (item.gender === 'nam' ? 'border-blue-400 bg-blue-50/50' : 'border-pink-400 bg-pink-50/50') : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'}`;
-                    card.onclick = function(e) { 
-                        if(e.target.tagName==='INPUT'||e.target.closest('button')) return; 
-                        selectedQuantities[item.id] = (selectedQuantities[item.id] || 0) + 1; 
-                        renderPresetGrids(); 
-                        calculateTotal(); 
+                    card.id = `tier-card-${item.id}`;
+                    card.onclick = function(e) {
+                        if (e.target.tagName === 'INPUT' || e.target.closest('button')) return;
+                        changeTierQty(item.id, 1);
                     };
-                    
-                    const priceDisplayHtml = isBulk 
-                        ? `<div class="flex flex-col items-end mr-2">
-                               <span class="text-[10px] line-through text-slate-400 font-bold leading-none">${item.priceShort}</span>
-                               <span class="text-[14px] font-black text-emerald-600 leading-tight">${item.bulkShort}</span>
-                           </div>`
-                        : `<div class="text-[14px] font-black ${item.gender==='nam'?'text-blue-600':'text-pink-600'} mr-2">${item.priceShort}</div>`;
 
                     card.innerHTML = `
                         <div class="flex-1 pr-2 pointer-events-none flex items-center justify-between">
                             <div>
                                 <div class="flex items-center space-x-2">
                                     <span class="text-[13px] font-bold text-slate-800 leading-snug">${item.label}</span>
-                                    ${isSelected ? `<span class="${item.gender==='nam'?'bg-blue-500':'bg-pink-500'} text-white text-[9px] font-black px-1.5 py-0.5 rounded shadow-sm">x${qty}</span>` : ''}
+                                    <span id="tier-badge-${item.id}" class="hidden"></span>
                                 </div>
-                                <div class="text-[10px] font-semibold ${isBulk ? 'text-emerald-600 font-bold' : 'text-slate-400'} mt-0.5">
-                                    ${isBulk ? '✓ Đã áp dụng giá ≥2 đôi' : item.subLabel}
-                                </div>
+                                <div id="tier-sub-${item.id}" class="text-[10px] font-semibold text-slate-400 mt-0.5"></div>
                             </div>
-                            ${priceDisplayHtml}
+                            <div id="tier-price-${item.id}"></div>
                         </div>
                         <div class="flex items-center space-x-0.5 shrink-0 bg-slate-100 p-0.5 rounded-lg border border-slate-200" onclick="event.stopPropagation()">
-                            <button type="button" onclick="changeTierQty('${item.id}', -1)" class="w-7 h-7 rounded-md ${isSelected ? 'bg-white text-slate-700 shadow-sm' : 'text-slate-400 hover:bg-slate-200'} font-black">-</button>
-                            <input type="number" min="0" value="${qty}" onfocus="this.select()" oninput="setTierQty('${item.id}', this.value)" class="w-7 text-center bg-transparent font-black text-sm ${isSelected ? 'text-slate-900' : 'text-slate-400'} focus:outline-none p-0">
-                            <button type="button" onclick="changeTierQty('${item.id}', 1)" class="w-7 h-7 rounded-md ${isSelected ? (item.gender === 'nam' ? 'bg-blue-500' : 'bg-pink-500') : 'bg-white'} ${isSelected?'text-white shadow-sm':'text-slate-600'} font-black">+</button>
+                            <button type="button" id="tier-minus-${item.id}" onclick="changeTierQty('${item.id}', -1)" class="w-7 h-7 rounded-md text-slate-400 hover:bg-slate-200 font-black">-</button>
+                            <input type="number" id="tier-input-${item.id}" min="0" value="0" onfocus="this.select()" oninput="setTierQty('${item.id}', this.value)" class="w-7 text-center bg-transparent font-black text-sm text-slate-400 focus:outline-none p-0">
+                            <button type="button" id="tier-plus-${item.id}" onclick="changeTierQty('${item.id}', 1)" class="w-7 h-7 rounded-md bg-white text-slate-600 font-black">+</button>
                         </div>`;
                     container.appendChild(card);
+                    updateTierCardUI(item.id, true);
                 });
             });
             lucide.createIcons();
         }
 
-        function changeTierQty(id, delta) { 
-            selectedQuantities[id] = Math.max(0, (selectedQuantities[id] || 0) + delta); 
-            renderPresetGrids(); 
-            calculateTotal(); 
-        }
-        function setTierQty(id, val) { 
-            selectedQuantities[id] = Math.max(0, parseInt(val) || 0); 
-            renderPresetGrids();
-            calculateTotal(); 
-        }
-        function resetAllSelections() { 
-            SHOE_TIERS.forEach(t => selectedQuantities[t.id] = 0); 
-            document.getElementById('custom-price').value = ''; 
-            document.getElementById('custom-qty').value = 0; 
-            document.getElementById('custom-price-preview').classList.add('hidden'); 
-            renderPresetGrids(); 
-            calculateTotal(); 
+        // Cập nhật giao diện thẻ mà không dựng lại <input> để tránh văng bàn phím trên mobile
+        function updateTierCardUI(id, syncInputValue = true) {
+            const item = SHOE_TIERS.find(t => t.id === id);
+            if (!item) return;
+            const card = document.getElementById(`tier-card-${id}`);
+            if (!card) return;
+            const qty = selectedQuantities[id] || 0;
+            const isSelected = qty > 0;
+            const isBulk = qty >= 2;
+            const isNam = item.gender === 'nam';
+
+            card.className = `relative rounded-xl p-3 border transition-all duration-200 cursor-pointer flex items-center justify-between ${isSelected ? (isNam ? 'border-blue-400 bg-blue-50/50' : 'border-pink-400 bg-pink-50/50') : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'}`;
+
+            const badgeEl = document.getElementById(`tier-badge-${id}`);
+            if (badgeEl) {
+                badgeEl.className = `${isNam ? 'bg-blue-500' : 'bg-pink-500'} text-white text-[9px] font-black px-1.5 py-0.5 rounded shadow-sm ${isSelected ? '' : 'hidden'}`;
+                badgeEl.textContent = `x${qty}`;
+            }
+
+            const subEl = document.getElementById(`tier-sub-${id}`);
+            if (subEl) {
+                subEl.className = `text-[10px] font-semibold ${isBulk ? 'text-emerald-600 font-bold' : 'text-slate-400'} mt-0.5`;
+                subEl.textContent = isBulk ? '✓ Đã áp dụng giá ≥2 đôi' : item.subLabel;
+            }
+
+            const priceEl = document.getElementById(`tier-price-${id}`);
+            if (priceEl) {
+                priceEl.innerHTML = isBulk
+                    ? `<div class="flex flex-col items-end mr-2">
+                           <span class="text-[10px] line-through text-slate-400 font-bold leading-none">${item.priceShort}</span>
+                           <span class="text-[14px] font-black text-emerald-600 leading-tight">${item.bulkShort}</span>
+                       </div>`
+                    : `<div class="text-[14px] font-black ${isNam ? 'text-blue-600' : 'text-pink-600'} mr-2">${item.priceShort}</div>`;
+            }
+
+            const minusBtn = document.getElementById(`tier-minus-${id}`);
+            if (minusBtn) {
+                minusBtn.className = `w-7 h-7 rounded-md ${isSelected ? 'bg-white text-slate-700 shadow-sm' : 'text-slate-400 hover:bg-slate-200'} font-black`;
+            }
+
+            const plusBtn = document.getElementById(`tier-plus-${id}`);
+            if (plusBtn) {
+                plusBtn.className = `w-7 h-7 rounded-md ${isSelected ? (isNam ? 'bg-blue-500 text-white shadow-sm' : 'bg-pink-500 text-white shadow-sm') : 'bg-white text-slate-600'} font-black`;
+            }
+
+            const inputEl = document.getElementById(`tier-input-${id}`);
+            if (inputEl) {
+                inputEl.className = `w-7 text-center bg-transparent font-black text-sm ${isSelected ? 'text-slate-900' : 'text-slate-400'} focus:outline-none p-0`;
+                if (syncInputValue) inputEl.value = qty;
+            }
         }
 
-        function setCustomGender(g) { customGender = g; document.getElementById('err-gender-nu').className = g === 'nu' ? "px-2.5 py-1 rounded-md bg-pink-500 text-white shadow-sm transition" : "px-2.5 py-1 rounded-md text-slate-500 transition"; document.getElementById('err-gender-nam').className = g === 'nam' ? "px-2.5 py-1 rounded-md bg-blue-600 text-white shadow-sm transition" : "px-2.5 py-1 rounded-md text-slate-500 transition"; calculateTotal(); }
-        function parseCustomPriceValue() { let raw = parseInt(document.getElementById('custom-price').value) || 0; if (raw > 0 && raw < 10000) raw *= 1000; return raw; }
-        function handleCustomPriceFocus() { if ((parseInt(document.getElementById('custom-qty').value) || 0) === 0) document.getElementById('custom-qty').value = 1; calculateTotal(); }
-        function handleCustomPriceInput() { const p = parseCustomPriceValue(); if (p > 0 && (parseInt(document.getElementById('custom-qty').value) || 0) === 0) document.getElementById('custom-qty').value = 1; const prev = document.getElementById('custom-price-preview'); if (p > 0) { prev.classList.remove('hidden'); prev.innerText = `Đang tính giá: ${formatMoney(p)}/đôi`; } else { prev.classList.add('hidden'); } calculateTotal(); }
-        function handleCustomPriceBlur() { if ((parseInt(document.getElementById('custom-price').value) || 0) === 0) { document.getElementById('custom-qty').value = 0; document.getElementById('custom-price-preview').classList.add('hidden'); } calculateTotal(); }
-        function adjustCustomQty(delta) { document.getElementById('custom-qty').value = Math.max(0, (parseInt(document.getElementById('custom-qty').value) || 0) + delta); calculateTotal(); }
+        function changeTierQty(id, delta) {
+            selectedQuantities[id] = Math.max(0, (selectedQuantities[id] || 0) + delta);
+            updateTierCardUI(id, true);
+            calculateTotal();
+        }
+        function setTierQty(id, val) {
+            selectedQuantities[id] = Math.max(0, parseInt(val, 10) || 0);
+            updateTierCardUI(id, false);
+            calculateTotal();
+        }
+
+        function clearPreview(targetId) {
+            const target = document.getElementById(targetId);
+            const ph = document.getElementById(targetId.replace('preview', 'ph'));
+            if (target) {
+                target.style.backgroundImage = '';
+                target.classList.add('hidden');
+            }
+            if (ph) ph.classList.remove('hidden');
+        }
+        function previewImage(input, targetId) {
+            const target = document.getElementById(targetId);
+            const ph = document.getElementById(targetId.replace('preview', 'ph'));
+            if (input.files && input.files[0]) {
+                const r = new FileReader();
+                r.onload = function(e) {
+                    if (target) {
+                        target.style.backgroundImage = `url(${e.target.result})`;
+                        target.classList.remove('hidden');
+                    }
+                    if (ph) ph.classList.add('hidden');
+                };
+                r.onerror = function() {
+                    input.value = '';
+                    clearPreview(targetId);
+                    showToast('Không thể đọc ảnh này. Vui lòng chọn lại!', 'danger');
+                };
+                r.readAsDataURL(input.files[0]);
+            } else {
+                clearPreview(targetId);
+            }
+        }
+
+        function resetAllSelections() {
+            SHOE_TIERS.forEach(t => {
+                selectedQuantities[t.id] = 0;
+                updateTierCardUI(t.id, true);
+            });
+            document.getElementById('custom-price').value = '';
+            document.getElementById('custom-qty').value = 0;
+            document.getElementById('custom-price-preview').classList.add('hidden');
+            const noteEl = document.getElementById('ban-ghichu');
+            if (noteEl) noteEl.value = '';
+            const giayInput = document.getElementById('mua-anhgiay');
+            if (giayInput) {
+                giayInput.value = '';
+                clearPreview('mua-preview-giay');
+            }
+            const billInput = document.getElementById('mua-anhbill');
+            if (billInput) {
+                billInput.value = '';
+                clearPreview('mua-preview-bill');
+            }
+            selectPayment('Tiền mặt');
+            calculateTotal();
+        }
+
+        function setCustomGender(g) {
+            customGender = g;
+            document.getElementById('err-gender-nu').className = g === 'nu' ? "px-2.5 py-1 rounded-md bg-pink-500 text-white shadow-sm transition" : "px-2.5 py-1 rounded-md text-slate-500 transition";
+            document.getElementById('err-gender-nam').className = g === 'nam' ? "px-2.5 py-1 rounded-md bg-blue-600 text-white shadow-sm transition" : "px-2.5 py-1 rounded-md text-slate-500 transition";
+            calculateTotal();
+        }
+
+        function parseCustomPriceValue() {
+            const rawStr = String(document.getElementById('custom-price').value || '').trim().replace(',', '.');
+            let raw = parseFloat(rawStr) || 0;
+            if (raw > 0 && raw < 10000) raw *= 1000;
+            return Math.round(raw);
+        }
+        function handleCustomPriceFocus() {
+            if ((parseInt(document.getElementById('custom-qty').value, 10) || 0) === 0) {
+                document.getElementById('custom-qty').value = 1;
+            }
+            calculateTotal();
+        }
+        function handleCustomPriceInput() {
+            const p = parseCustomPriceValue();
+            if (p > 0 && (parseInt(document.getElementById('custom-qty').value, 10) || 0) === 0) {
+                document.getElementById('custom-qty').value = 1;
+            }
+            const prev = document.getElementById('custom-price-preview');
+            if (p > 0) {
+                prev.classList.remove('hidden');
+                prev.innerText = `Đang tính giá: ${formatMoney(p)}/đôi`;
+            } else {
+                prev.classList.add('hidden');
+            }
+            calculateTotal();
+        }
+        function handleCustomPriceBlur() {
+            if (parseCustomPriceValue() === 0) {
+                document.getElementById('custom-qty').value = 0;
+                document.getElementById('custom-price-preview').classList.add('hidden');
+            }
+            calculateTotal();
+        }
+        function adjustCustomQty(delta) {
+            document.getElementById('custom-qty').value = Math.max(0, (parseInt(document.getElementById('custom-qty').value, 10) || 0) + delta);
+            calculateTotal();
+        }
 
         function calculateTotal() {
             let money = 0, pairs = 0, sum = [];
-            SHOE_TIERS.forEach(t => { 
-                const q = selectedQuantities[t.id] || 0; 
-                if (q > 0) { 
+            SHOE_TIERS.forEach(t => {
+                const q = selectedQuantities[t.id] || 0;
+                if (q > 0) {
                     const unitPrice = getEffectiveUnitPrice(t, q);
                     const unitShort = q >= 2 ? t.bulkShort : t.priceShort;
-                    pairs += q; 
-                    money += q * unitPrice; 
-                    sum.push(`${q}x ${t.label} (${unitShort})`); 
-                } 
+                    pairs += q;
+                    money += q * unitPrice;
+                    sum.push(`${q}x ${t.label} (${unitShort})`);
+                }
             });
-            const cp = parseCustomPriceValue(); 
-            const cq = Math.max(0, parseInt(document.getElementById('custom-qty').value) || 0);
-            if (cp > 0 && cq > 0) { 
-                pairs += cq; 
-                money += cp * cq; 
-                sum.push(`${cq}x Giá khác (${cp/1000}k)`); 
+            const cp = parseCustomPriceValue();
+            const cq = Math.max(0, parseInt(document.getElementById('custom-qty').value, 10) || 0);
+            if (cp > 0 && cq > 0) {
+                pairs += cq;
+                money += cp * cq;
+                sum.push(`${cq}x Giá khác (${cp / 1000}k)`);
             }
             document.getElementById('total-price-value').innerText = formatMoney(money);
             document.getElementById('summary-items-text').innerText = pairs > 0 ? `${pairs} đôi: ` + sum.join(', ') : 'Chưa chọn đôi nào';
@@ -532,7 +912,9 @@
                 document.getElementById('btn-pay-cash').className = "flex-1 py-2.5 bg-white shadow-sm text-indigo-600 rounded-lg text-sm font-black transition flex items-center justify-center space-x-1.5";
                 document.getElementById('btn-pay-bank').className = "flex-1 py-2.5 text-slate-500 rounded-lg text-sm font-black transition hover:text-slate-700 flex items-center justify-center space-x-1.5";
                 document.getElementById('wrap-mua-bill').classList.add('hidden');
-                document.getElementById('mua-anhbill').value = ''; document.getElementById('mua-preview-bill').classList.add('hidden'); document.getElementById('mua-ph-bill').classList.remove('hidden');
+                const billInput = document.getElementById('mua-anhbill');
+                if (billInput) billInput.value = '';
+                clearPreview('mua-preview-bill');
             } else {
                 document.getElementById('btn-pay-bank').className = "flex-1 py-2.5 bg-white shadow-sm text-indigo-600 rounded-lg text-sm font-black transition flex items-center justify-center space-x-1.5";
                 document.getElementById('btn-pay-cash').className = "flex-1 py-2.5 text-slate-500 rounded-lg text-sm font-black transition hover:text-slate-700 flex items-center justify-center space-x-1.5";
@@ -541,100 +923,190 @@
         }
 
         async function compressImage(file, maxWidth = 800, quality = 0.5) {
-            return new Promise((resolve) => {
-                const reader = new FileReader(); reader.readAsDataURL(file);
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('Không thể đọc file ảnh đã chọn.'));
                 reader.onload = (event) => {
-                    const img = new Image(); img.src = event.target.result;
+                    const img = new Image();
+                    img.onerror = () => reject(new Error('File ảnh bị lỗi hoặc định dạng không hỗ trợ.'));
                     img.onload = () => {
-                        const canvas = document.createElement('canvas'); let width = img.width, height = img.height;
-                        if (width > maxWidth) { height = Math.round((height * maxWidth) / width); width = maxWidth; }
-                        canvas.width = width; canvas.height = height;
-                        const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, width, height);
-                        canvas.toBlob((blob) => { resolve(new File([blob], file.name, { type: 'image/jpeg', lastModified: Date.now() })); }, 'image/jpeg', quality);
+                        const canvas = document.createElement('canvas');
+                        let width = img.width, height = img.height;
+                        if (width > maxWidth) {
+                            height = Math.round((height * maxWidth) / width);
+                            width = maxWidth;
+                        }
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        canvas.toBlob((blob) => {
+                            if (!blob) {
+                                reject(new Error('Không nén được ảnh. Vui lòng thử ảnh khác.'));
+                                return;
+                            }
+                            resolve(new File([blob], file.name || `donggia_${Date.now()}.jpg`, { type: 'image/jpeg', lastModified: Date.now() }));
+                        }, 'image/jpeg', quality);
                     };
+                    img.src = event.target.result;
                 };
+                reader.readAsDataURL(file);
             });
         }
 
         async function uploadToImageKit(file) {
             const compressedFile = await compressImage(file);
-            const fd = new FormData(); fd.append('file', compressedFile); fd.append('fileName', compressedFile.name || `donggia_${Date.now()}.jpg`); fd.append('folder', APP_CONFIG.imageKitFolder);
-            try {
-                const res = await fetch('https://upload.imagekit.io/api/v1/files/upload', { method: 'POST', headers: { 'Authorization': 'Basic ' + btoa(APP_CONFIG.imageKitPrivateKey + ':') }, body: fd });
-                if (!res.ok) throw new Error("Upload ảnh thất bại"); return (await res.json()).url;
-            } catch (err) { console.error(err); return null; }
+            const fd = new FormData();
+            fd.append('file', compressedFile);
+            fd.append('fileName', compressedFile.name || `donggia_${Date.now()}.jpg`);
+            fd.append('folder', APP_CONFIG.imageKitFolder);
+            const res = await fetch('https://upload.imagekit.io/api/v1/files/upload', {
+                method: 'POST',
+                headers: { 'Authorization': 'Basic ' + btoa(APP_CONFIG.imageKitPrivateKey + ':') },
+                body: fd
+            });
+            if (!res.ok) {
+                throw new Error('Tải ảnh lên ImageKit thất bại. Vui lòng kiểm tra mạng và thử lại!');
+            }
+            const data = await res.json();
+            if (!data || !data.url) {
+                throw new Error('Không nhận được đường dẫn ảnh từ ImageKit.');
+            }
+            return data.url;
         }
 
         async function sendTelegram(text) {
-            if (!APP_CONFIG.telegramToken) return;
-            try { await fetch(`https://api.telegram.org/bot${APP_CONFIG.telegramToken}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: APP_CONFIG.telegramChat, text: text, parse_mode: 'HTML' }) }); } catch (e) { }
+            if (!APP_CONFIG.telegramToken) return false;
+            try {
+                // Dùng URLSearchParams để tránh lỗi CORS preflight trên Safari/iOS
+                const body = new URLSearchParams({
+                    chat_id: APP_CONFIG.telegramChat,
+                    text: text,
+                    parse_mode: 'HTML'
+                });
+                const res = await fetch(`https://api.telegram.org/bot${APP_CONFIG.telegramToken}/sendMessage`, {
+                    method: 'POST',
+                    body: body
+                });
+                if (!res.ok) return false;
+                const data = await res.json();
+                return Boolean(data && data.ok);
+            } catch (e) {
+                console.warn('Lỗi gửi thông báo Telegram:', e);
+                return false;
+            }
         }
 
         async function submitBanGiay(e) {
             e.preventDefault();
             const calc = calculateTotal();
             if (calc.pairs === 0) { showToast("Vui lòng nhấp chọn ít nhất 1 đôi giày!", "warning"); return; }
-            
+
+            if (!window.firebaseDb || !window.fbAddDoc || !window.fbCollection) {
+                showToast("Hệ thống đang kết nối CSDL, vui lòng thử lại sau giây lát!", "warning");
+                return;
+            }
+
             const fileGiay = document.getElementById('mua-anhgiay').files[0];
             if (!fileGiay) { showToast("Vui lòng CHỤP ẢNH GIÀY để lưu đơn!", "danger"); return; }
-            
+
             const fileBill = document.getElementById('mua-anhbill') ? document.getElementById('mua-anhbill').files[0] : null;
             if (currentPaymentMethod === 'Chuyển khoản' && !fileBill) { showToast("Khách chuyển khoản vui lòng CHỤP ẢNH BILL!", "danger"); return; }
 
-            const btn = document.getElementById('btn-submit-mua'); const ogHtml = btn.innerHTML;
-            btn.disabled = true; btn.innerHTML = `<i data-lucide="loader" class="w-5 h-5 animate-spin"></i><span>Đang xử lý...</span>`; lucide.createIcons();
-            document.getElementById('global-loading').style.display = 'flex';
+            const btn = document.getElementById('btn-submit-mua');
+            const ogHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader" class="w-5 h-5 animate-spin"></i><span>Đang xử lý...</span>`;
+            lucide.createIcons();
+            showGlobalLoading('Đang lưu đơn hàng...');
 
             let items = [], cNu = 0, cNam = 0;
-            SHOE_TIERS.forEach(t => { 
-                const q = selectedQuantities[t.id] || 0; 
-                if (q > 0) { 
+            SHOE_TIERS.forEach(t => {
+                const q = selectedQuantities[t.id] || 0;
+                if (q > 0) {
                     const unitPrice = getEffectiveUnitPrice(t, q);
-                    items.push({ tierId: t.id, label: t.label, price: unitPrice, qty: q, gender: t.gender }); 
-                    if (t.gender === 'nam') cNam += q; else cNu += q; 
-                } 
+                    items.push({ tierId: t.id, label: t.label, price: unitPrice, qty: q, gender: t.gender });
+                    if (t.gender === 'nam') cNam += q; else cNu += q;
+                }
             });
-            const cp = parseCustomPriceValue(); const cq = Math.max(0, parseInt(document.getElementById('custom-qty').value) || 0);
-            if (cp > 0 && cq > 0) { items.push({ tierId: 'custom_error', label: `Giá khác (${customGender === 'nam' ? 'Nam' : 'Nữ'})`, price: cp, qty: cq, gender: customGender }); if (customGender === 'nam') cNam += cq; else cNu += cq; }
+            const cp = parseCustomPriceValue();
+            const cq = Math.max(0, parseInt(document.getElementById('custom-qty').value, 10) || 0);
+            if (cp > 0 && cq > 0) {
+                items.push({ tierId: 'custom_error', label: `Giá khác (${customGender === 'nam' ? 'Nam' : 'Nữ'})`, price: cp, qty: cq, gender: customGender });
+                if (customGender === 'nam') cNam += cq; else cNu += cq;
+            }
 
             try {
-                let urlGiay = await uploadToImageKit(fileGiay);
-                let urlBill = currentPaymentMethod === 'Chuyển khoản' ? await uploadToImageKit(fileBill) : "";
+                const urlGiay = await uploadToImageKit(fileGiay);
+                const urlBill = currentPaymentMethod === 'Chuyển khoản' ? await uploadToImageKit(fileBill) : "";
+
+                if (!urlGiay || (currentPaymentMethod === 'Chuyển khoản' && !urlBill)) {
+                    throw new Error('Không tải đủ ảnh bắt buộc. Vui lòng thử gửi lại đơn!');
+                }
 
                 const payload = {
-                    khachHang: "Khách vãng lai", ghiChu: document.getElementById('ban-ghichu').value.trim(),
-                    items: items, tomTat: calc.sum.join(' + '), tongDoi: calc.pairs, soDoiNu: cNu, soDoiNam: cNam,
-                    tongTien: calc.money, hinhThuc: currentPaymentMethod, urlAnhGiay: urlGiay || "", urlAnhBill: urlBill || "", thoiGian: new Date().toISOString()
+                    khachHang: "Khách vãng lai",
+                    ghiChu: document.getElementById('ban-ghichu').value.trim(),
+                    items: items,
+                    tomTat: calc.sum.join(' + '),
+                    tongDoi: calc.pairs,
+                    soDoiNu: cNu,
+                    soDoiNam: cNam,
+                    tongTien: calc.money,
+                    hinhThuc: currentPaymentMethod,
+                    urlAnhGiay: urlGiay,
+                    urlAnhBill: urlBill,
+                    thoiGian: new Date().toISOString()
                 };
 
                 await window.fbAddDoc(window.fbCollection(window.firebaseDb, APP_CONFIG.firestoreCollection), payload);
-                const teleMsg = `👟 <b>[ĐỒNG GIÁ] ĐƠN MỚI</b>\n📦 Chi tiết: ${payload.tomTat}\n👩 Nữ/Kid: ${cNu} đôi | 👨 Nam: ${cNam} đôi\n💵 Tổng: <b>${formatMoney(payload.tongTien)}</b> (${payload.hinhThuc})${payload.ghiChu ? `\n📝 CT: ${payload.ghiChu}` : ''}`;
-                sendTelegram(teleMsg);
 
-                showToast("Đã chốt đơn thành công!", "success");
-                resetAllSelections(); document.getElementById('ban-ghichu').value = '';
-                document.getElementById('mua-anhgiay').value = ''; document.getElementById('mua-preview-giay').classList.add('hidden'); document.getElementById('mua-ph-giay').classList.remove('hidden');
-                document.getElementById('mua-anhbill').value = ''; document.getElementById('mua-preview-bill').classList.add('hidden'); document.getElementById('mua-ph-bill').classList.remove('hidden');
-                selectPayment('Tiền mặt');
-            } catch (err) { showToast("Lỗi: " + err.message, "danger"); } 
-            finally { btn.disabled = false; btn.innerHTML = ogHtml; document.getElementById('global-loading').style.display = 'none'; lucide.createIcons(); }
+                const safeTomTat = escapeHtml(payload.tomTat);
+                const safePay = escapeHtml(payload.hinhThuc);
+                const safeNote = escapeHtml(payload.ghiChu);
+                const teleMsg = `👟 <b>[ĐỒNG GIÁ] ĐƠN MỚI</b>\n📦 Chi tiết: ${safeTomTat}\n👩 Nữ/Kid: ${cNu} đôi | 👨 Nam: ${cNam} đôi\n💵 Tổng: <b>${escapeHtml(formatMoney(payload.tongTien))}</b> (${safePay})${safeNote ? `\n📝 CT: ${safeNote}` : ''}`;
+                const tgSent = await sendTelegram(teleMsg);
+
+                if (tgSent) {
+                    showToast("Đã chốt đơn thành công!", "success");
+                } else {
+                    showToast("Đã lưu đơn, nhưng gửi báo Telegram chưa thành công!", "warning");
+                }
+                resetAllSelections();
+            } catch (err) {
+                showToast("Lỗi: " + err.message, "danger");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = ogHtml;
+                hideGlobalLoading();
+                lucide.createIcons();
+            }
         }
 
-        function formatMoney(a) { return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(a || 0); }
-        function previewImage(input, targetId) { const target = document.getElementById(targetId); const ph = document.getElementById(targetId.replace('preview', 'ph')); if (input.files && input.files[0]) { const r = new FileReader(); r.onload = function(e) { target.style.backgroundImage = `url(${e.target.result})`; target.classList.remove('hidden'); if (ph) ph.classList.add('hidden'); }; r.readAsDataURL(input.files[0]); } }
-        function showToast(msg, type = 'success') {
-            const c = document.getElementById('toast-container'); const t = document.createElement('div');
-            t.className = `${type==='danger'?'bg-red-600':(type==='warning'?'bg-amber-500':'bg-emerald-600')} text-white flex items-center space-x-2 px-4 py-3 rounded-xl shadow-lg text-xs font-bold transform translate-y-2 opacity-0 transition duration-300`;
-            t.innerHTML = `<i data-lucide="${type==='danger'?'alert-circle':(type==='warning'?'info':'check-circle-2')}" class="w-4 h-4 shrink-0"></i><span>${msg}</span>`;
-            c.appendChild(t); lucide.createIcons();
-            setTimeout(() => t.classList.remove('translate-y-2', 'opacity-0'), 30);
-            setTimeout(() => { t.classList.add('translate-y-2', 'opacity-0'); setTimeout(() => t.remove(), 300); }, 2400);
+        // ============================================================
+        // TAB 2: UP ẢNH LÊN WEB (CANVAS VUÔNG 1080×1080)
+        // ============================================================
+        async function generateIKAuth() {
+            const token = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+            const expire = Math.floor(Date.now() / 1000) + 60 * 30;
+            const str = token + expire;
+
+            const enc = new TextEncoder();
+            const key = await crypto.subtle.importKey(
+                "raw", enc.encode(IK_PRIVATE_KEY),
+                { name: "HMAC", hash: "SHA-1" },
+                false, ["sign"]
+            );
+            const signatureBuffer = await crypto.subtle.sign("HMAC", key, enc.encode(str));
+            const signatureArray = Array.from(new Uint8Array(signatureBuffer));
+            return {
+                token: token,
+                expire: expire,
+                signature: signatureArray.map(b => b.toString(16).padStart(2, '0')).join('')
+            };
         }
 
-        // =========================================================================
-        // MODULE CHỈNH SỬA ẢNH INSTAGRAM VUÔNG CHUẨN 1:1 (1080x1080)
-        // =========================================================================
-        function initIgPhotoEditor() {
+        function initUploadPhotoEditor() {
             const OUTPUT_WIDTH = 1080;
             const OUTPUT_HEIGHT = 1080;
 
@@ -647,6 +1119,7 @@
 
             const imageUpload = document.getElementById('ig-image-upload');
             const emptyState = document.getElementById('ig-empty-state');
+            const clearImgBtn = document.getElementById('ig-clear-img-btn');
             const resetPosBtn = document.getElementById('ig-reset-pos-btn');
             const sizeInput = document.getElementById('ig-size-input');
             const badgeInput = document.getElementById('ig-badge-input');
@@ -654,7 +1127,7 @@
             const priceTextInput = document.getElementById('ig-price-text-input');
             const tierBadge = document.getElementById('ig-tier-badge');
             const quickSizesContainer = document.getElementById('ig-quick-sizes');
-            const downloadBtn = document.getElementById('ig-download-btn');
+            const uploadBtn = document.getElementById('ig-upload-web-btn');
 
             const state = {
                 img: null,
@@ -667,7 +1140,13 @@
                 startY: 0
             };
 
-            const commonSizes = ['35', '36', '36.5', '37', '37.5', '38', '38.5', '39', '40', '40.5', '41', '42', '42.5', '43', '44', '44.5', '45', '46'];
+            let pinchStartDist = 0;
+            let pinchStartScale = 1;
+            let pinchAnchorImgX = 0;
+            let pinchAnchorImgY = 0;
+
+            const commonSizes = ['Kid', '33', '34', '35', '35.5', '36', '36.5', '37', '37.5', '38', '38.5', '39', '39.5', '40', '41', '42', '43', '44', '45', '46'];
+            quickSizesContainer.innerHTML = '';
             commonSizes.forEach(sz => {
                 const btn = document.createElement('button');
                 btn.type = 'button';
@@ -681,23 +1160,50 @@
             });
 
             function getPricingInfo(rawSizeStr) {
-                const match = String(rawSizeStr).replace(',', '.').match(/(\d+(\.\d+)?)/);
+                const clean = normalizeShoeSize(rawSizeStr);
+                if (clean.toLowerCase() === 'kid') {
+                    return { tier: 'Size Kid', text: '200.000đ', numPrice: 200000, promo: 'Mua 2 đôi giảm còn 180k' };
+                }
+                const match = clean.match(/(\d+(\.\d+)?)/);
                 if (!match) {
-                    return { tier: 'Tùy chỉnh', text: '270.000đ', promo: 'Mua 2 đôi giảm còn 250k' };
+                    return { tier: 'Tùy chỉnh', text: '270.000đ', numPrice: 270000, promo: 'Mua 2 đôi giảm còn 250k' };
                 }
                 const num = parseFloat(match[1]);
-                if (num <= 35) {
-                    return { tier: 'Size ≤ 35', text: '200.000đ', promo: 'Mua 2 đôi giảm còn 180k' };
-                } else if (num > 35 && num < 40) {
-                    return { tier: 'Size 36 – 39', text: '270.000đ', promo: 'Mua 2 đôi giảm còn 250k' };
+                if (num <= 35.5) {
+                    return { tier: 'Size ≤ 35.5', text: '200.000đ', numPrice: 200000, promo: 'Mua 2 đôi giảm còn 180k' };
+                } else if (num < 40) {
+                    return { tier: 'Size 36 – 39', text: '270.000đ', numPrice: 270000, promo: 'Mua 2 đôi giảm còn 250k' };
                 } else {
-                    return { tier: 'Size ≥ 40', text: '350.000đ', promo: 'Mua 2 đôi giảm còn 300k' };
+                    return { tier: 'Size ≥ 40', text: '350.000đ', numPrice: 350000, promo: 'Mua 2 đôi giảm còn 300k' };
                 }
             }
 
+            function parseNumericPriceFromText(text, fallback) {
+                const normalized = String(text || '').trim().toLowerCase();
+                if (!normalized) return fallback;
+                const match = normalized.match(/(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)(?:\s*(k|nghìn|nghin|ngàn|ngan))?/i);
+                if (!match) return fallback;
+                const rawNumStr = match[1];
+                const unit = match[2];
+                if (/^\d{1,3}([.,]\d{3})+$/.test(rawNumStr)) {
+                    const val = parseInt(rawNumStr.replace(/[.,]/g, ''), 10);
+                    if (val > 0) return unit ? val * 1000 : val;
+                    return fallback;
+                }
+                if (unit) {
+                    const val = parseFloat(rawNumStr.replace(',', '.'));
+                    return !Number.isNaN(val) && val > 0 ? Math.round(val * 1000) : fallback;
+                }
+                let val = parseInt(rawNumStr.replace(/\D/g, ''), 10);
+                if (Number.isNaN(val) || val <= 0) return fallback;
+                if (val < 1000) val *= 1000;
+                return val;
+            }
+
             function highlightActiveSizeButton(currentVal) {
+                const target = normalizeShoeSize(currentVal).toLowerCase();
                 document.querySelectorAll('.ig-size-pill').forEach(btn => {
-                    if (btn.textContent === currentVal.trim()) {
+                    if (btn.textContent.toLowerCase() === target) {
                         btn.classList.remove('bg-slate-50', 'text-slate-700', 'border-slate-200');
                         btn.classList.add('bg-slate-900', 'text-white', 'border-slate-900');
                     } else {
@@ -726,11 +1232,20 @@
                 if (!file) return;
 
                 const reader = new FileReader();
+                reader.onerror = () => {
+                    imageUpload.value = '';
+                    showToast('Không thể đọc file ảnh. Vui lòng thử ảnh khác!', 'danger');
+                };
                 reader.onload = (event) => {
                     const img = new Image();
+                    img.onerror = () => {
+                        imageUpload.value = '';
+                        showToast('Ảnh bị lỗi hoặc định dạng không được hỗ trợ!', 'danger');
+                    };
                     img.onload = () => {
                         state.img = img;
                         emptyState.classList.add('hidden');
+                        clearImgBtn.classList.remove('hidden');
                         fitImageToCanvas();
                         renderCanvas();
                     };
@@ -739,13 +1254,35 @@
                 reader.readAsDataURL(file);
             });
 
+            clearImgBtn.addEventListener('click', () => {
+                state.img = null;
+                state.isDragging = false;
+                pinchStartDist = 0;
+                imageUpload.value = '';
+                emptyState.classList.remove('hidden');
+                clearImgBtn.classList.add('hidden');
+                renderCanvas();
+            });
+
+            function clampOffsets() {
+                if (!state.img) return;
+                const scaledW = state.img.width * state.scale;
+                const scaledH = state.img.height * state.scale;
+                const minX = Math.min(0, OUTPUT_WIDTH - scaledW);
+                const minY = Math.min(0, OUTPUT_HEIGHT - scaledH);
+                state.offsetX = Math.max(minX, Math.min(0, state.offsetX));
+                state.offsetY = Math.max(minY, Math.min(0, state.offsetY));
+            }
+
             function fitImageToCanvas() {
                 if (!state.img) return;
                 const scaleX = OUTPUT_WIDTH / state.img.width;
                 const scaleY = OUTPUT_HEIGHT / state.img.height;
-                state.scale = Math.max(scaleX, scaleY);
+                state.minScale = Math.max(scaleX, scaleY);
+                state.scale = state.minScale;
                 state.offsetX = (OUTPUT_WIDTH - state.img.width * state.scale) / 2;
                 state.offsetY = (OUTPUT_HEIGHT - state.img.height * state.scale) / 2;
+                clampOffsets();
             }
 
             resetPosBtn.addEventListener('click', () => {
@@ -755,11 +1292,19 @@
 
             function getCanvasCoords(clientX, clientY) {
                 const rect = canvas.getBoundingClientRect();
-                const scaleRatio = OUTPUT_WIDTH / rect.width;
+                const scaleRatio = rect.width > 0 ? (OUTPUT_WIDTH / rect.width) : 1;
                 return {
                     x: (clientX - rect.left) * scaleRatio,
                     y: (clientY - rect.top) * scaleRatio
                 };
+            }
+
+            function getTouchDistance(t1, t2) {
+                return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+            }
+
+            function getTouchMidpoint(t1, t2) {
+                return getCanvasCoords((t1.clientX + t2.clientX) / 2, (t1.clientY + t2.clientY) / 2);
             }
 
             canvas.addEventListener('mousedown', (e) => {
@@ -775,46 +1320,96 @@
                 const pos = getCanvasCoords(e.clientX, e.clientY);
                 state.offsetX = pos.x - state.startX;
                 state.offsetY = pos.y - state.startY;
+                clampOffsets();
                 renderCanvas();
             });
 
-            window.addEventListener('mouseup', () => {
-                state.isDragging = false;
-            });
+            window.addEventListener('mouseup', () => { state.isDragging = false; });
 
-            canvas.addEventListener('touchstart', (e) => {
-                if (!state.img || e.touches.length !== 1) return;
-                state.isDragging = true;
-                const pos = getCanvasCoords(e.touches[0].clientX, e.touches[0].clientY);
-                state.startX = pos.x - state.offsetX;
-                state.startY = pos.y - state.offsetY;
-            }, { passive: true });
-
-            canvas.addEventListener('touchmove', (e) => {
-                if (!state.isDragging || !state.img || e.touches.length !== 1) return;
+            canvas.addEventListener('wheel', (e) => {
+                if (!state.img) return;
                 e.preventDefault();
-                const pos = getCanvasCoords(e.touches[0].clientX, e.touches[0].clientY);
-                state.offsetX = pos.x - state.startX;
-                state.offsetY = pos.y - state.startY;
+                const pos = getCanvasCoords(e.clientX, e.clientY);
+                const imgX = (pos.x - state.offsetX) / state.scale;
+                const imgY = (pos.y - state.offsetY) / state.scale;
+                const factor = e.deltaY < 0 ? 1.08 : 0.92;
+                const maxScale = state.minScale * 3.5;
+                state.scale = Math.max(state.minScale, Math.min(maxScale, state.scale * factor));
+                state.offsetX = pos.x - imgX * state.scale;
+                state.offsetY = pos.y - imgY * state.scale;
+                clampOffsets();
                 renderCanvas();
             }, { passive: false });
 
-            canvas.addEventListener('touchend', () => {
-                state.isDragging = false;
+            canvas.addEventListener('touchstart', (e) => {
+                if (!state.img) return;
+                if (e.touches.length === 1) {
+                    state.isDragging = true;
+                    const pos = getCanvasCoords(e.touches[0].clientX, e.touches[0].clientY);
+                    state.startX = pos.x - state.offsetX;
+                    state.startY = pos.y - state.offsetY;
+                } else if (e.touches.length === 2) {
+                    state.isDragging = false;
+                    pinchStartDist = getTouchDistance(e.touches[0], e.touches[1]);
+                    pinchStartScale = state.scale;
+                    const mid = getTouchMidpoint(e.touches[0], e.touches[1]);
+                    pinchAnchorImgX = (mid.x - state.offsetX) / state.scale;
+                    pinchAnchorImgY = (mid.y - state.offsetY) / state.scale;
+                }
+            }, { passive: true });
+
+            canvas.addEventListener('touchmove', (e) => {
+                if (!state.img) return;
+                if (e.touches.length === 1 && state.isDragging) {
+                    e.preventDefault();
+                    const pos = getCanvasCoords(e.touches[0].clientX, e.touches[0].clientY);
+                    state.offsetX = pos.x - state.startX;
+                    state.offsetY = pos.y - state.startY;
+                    clampOffsets();
+                    renderCanvas();
+                } else if (e.touches.length === 2 && pinchStartDist > 0) {
+                    e.preventDefault();
+                    const dist = getTouchDistance(e.touches[0], e.touches[1]);
+                    const mid = getTouchMidpoint(e.touches[0], e.touches[1]);
+                    const maxScale = state.minScale * 3.5;
+                    state.scale = Math.max(state.minScale, Math.min(maxScale, pinchStartScale * (dist / pinchStartDist)));
+                    state.offsetX = mid.x - pinchAnchorImgX * state.scale;
+                    state.offsetY = mid.y - pinchAnchorImgY * state.scale;
+                    clampOffsets();
+                    renderCanvas();
+                }
+            }, { passive: false });
+
+            canvas.addEventListener('touchend', (e) => {
+                if (e.touches.length === 1 && state.img) {
+                    pinchStartDist = 0;
+                    state.isDragging = true;
+                    const pos = getCanvasCoords(e.touches[0].clientX, e.touches[0].clientY);
+                    state.startX = pos.x - state.offsetX;
+                    state.startY = pos.y - state.offsetY;
+                } else if (e.touches.length === 0) {
+                    state.isDragging = false;
+                    pinchStartDist = 0;
+                }
             });
 
-            function drawRoundRect(ctx, x, y, width, height, radius) {
-                ctx.beginPath();
-                ctx.moveTo(x + radius, y);
-                ctx.lineTo(x + width - radius, y);
-                ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
-                ctx.lineTo(x + width, y + height - radius);
-                ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-                ctx.lineTo(x + radius, y + height);
-                ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
-                ctx.lineTo(x, y + radius);
-                ctx.quadraticCurveTo(x, y, x + radius, y);
-                ctx.closePath();
+            canvas.addEventListener('touchcancel', () => {
+                state.isDragging = false;
+                pinchStartDist = 0;
+            });
+
+            function drawRoundRect(ctxRef, x, y, width, height, radius) {
+                ctxRef.beginPath();
+                ctxRef.moveTo(x + radius, y);
+                ctxRef.lineTo(x + width - radius, y);
+                ctxRef.quadraticCurveTo(x + width, y, x + width, y + radius);
+                ctxRef.lineTo(x + width, y + height - radius);
+                ctxRef.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+                ctxRef.lineTo(x + radius, y + height);
+                ctxRef.quadraticCurveTo(x, y + height, x, y + height - radius);
+                ctxRef.lineTo(x, y + radius);
+                ctxRef.quadraticCurveTo(x, y, x + radius, y);
+                ctxRef.closePath();
             }
 
             function renderCanvas() {
@@ -835,8 +1430,8 @@
                     );
                 }
 
-                // 1. Thẻ trắng gọn vừa vặn chứa Size & Giá ở phía TRÊN (lớn & rõ ràng hơn)
-                const sizeStr = sizeInput.value.trim();
+                // 1. Thẻ trắng gọn vừa vặn chứa Size & Giá ở phía TRÊN
+                const sizeStr = normalizeShoeSize(sizeInput.value);
                 const sizeLabel = sizeStr ? `Size ${sizeStr}` : 'Size Liên Hệ';
                 const priceLabel = priceTextInput.value.trim() || '270.000đ';
 
@@ -870,7 +1465,6 @@
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'alphabetic';
 
-                // Dòng 1: Size (To đậm rõ nét)
                 ctx.fillStyle = '#0f172a';
                 let sizeFontSize = 72;
                 ctx.font = `900 ${sizeFontSize}px Inter, sans-serif`;
@@ -880,7 +1474,6 @@
                 }
                 ctx.fillText(sizeLabel, centerX, cardY + 86);
 
-                // Dòng 2: Giá (To rõ ràng hơn)
                 ctx.fillStyle = '#1e293b';
                 let priceFontSize = 48;
                 ctx.font = `800 ${priceFontSize}px Inter, sans-serif`;
@@ -891,7 +1484,7 @@
                 ctx.fillText(priceLabel, centerX, cardY + 154);
                 ctx.restore();
 
-                // Nếu có nhãn phụ (badgeText), đặt gọn ngay dưới thẻ Size/Giá
+                // Nhãn phụ (tắt mặc định)
                 const badgeText = badgeInput.value.trim().toUpperCase();
                 if (badgeText) {
                     ctx.save();
@@ -919,13 +1512,12 @@
                     ctx.restore();
                 }
 
-                // 2. Cụm thông tin phía dưới: Dòng khuyến mãi mua 2 đôi (nằm trên) + Giày 2hand chính hãng (nằm dưới)
+                // 2. Cụm thông tin phía dưới
                 const pricingInfo = getPricingInfo(sizeInput.value);
                 const promoLabel = pricingInfo.promo;
                 const shopLabel = shopNameInput.value.trim() || 'Giày 2hand chính hãng';
 
                 ctx.save();
-                // Dòng dưới: Giày 2hand chính hãng
                 let shopFontSize = 31;
                 ctx.font = `800 ${shopFontSize}px Inter, sans-serif`;
                 const maxBottomW = OUTPUT_WIDTH - 140;
@@ -935,7 +1527,6 @@
                 }
                 const shopTextW = ctx.measureText(shopLabel).width;
 
-                // Dòng trên: Mua 2 đôi giảm còn 250k / 300k
                 let promoFontSize = 28;
                 ctx.font = `800 ${promoFontSize}px Inter, sans-serif`;
                 while (ctx.measureText(promoLabel).width > maxBottomW && promoFontSize > 20) {
@@ -966,69 +1557,551 @@
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
 
-                // Vẽ dòng khuyến mãi (trên)
                 ctx.fillStyle = '#059669';
                 ctx.font = `800 ${promoFontSize}px Inter, sans-serif`;
                 ctx.fillText(promoLabel, OUTPUT_WIDTH / 2, pillY + 32);
 
-                // Vẽ dòng Giày 2hand chính hãng (dưới)
                 ctx.fillStyle = '#ea580c';
                 ctx.font = `800 ${shopFontSize}px Inter, sans-serif`;
                 ctx.fillText(shopLabel, OUTPUT_WIDTH / 2, pillY + 72);
                 ctx.restore();
             }
 
-            window.renderIgCanvas = renderCanvas;
+            window.renderUploadCanvas = renderCanvas;
 
-            const mobileModal = document.getElementById('ig-mobile-save-modal');
-            const exportedPreviewImg = document.getElementById('ig-exported-preview-img');
-            const closeModalBtn = document.getElementById('ig-close-modal-btn');
+            uploadBtn.addEventListener('click', async () => {
+                if (!state.img) {
+                    showToast('Vui lòng chụp hoặc chọn ảnh giày trước!', 'warning');
+                    return;
+                }
+                const normalizedSize = normalizeShoeSize(sizeInput.value);
+                if (!normalizedSize) {
+                    showToast('Vui lòng nhập hoặc chọn size giày!', 'warning');
+                    sizeInput.focus();
+                    return;
+                }
+                sizeInput.value = normalizedSize;
+                renderCanvas();
 
-            closeModalBtn.addEventListener('click', () => {
-                mobileModal.classList.add('hidden');
-            });
+                if (!window.adminDb || !window.adminFs) {
+                    showToast('Hệ thống kho hàng đang kết nối, thử lại sau giây lát!', 'warning');
+                    return;
+                }
 
-            function exportAndSaveImage() {
-                const rawSize = sizeInput.value.trim().replace(/[^a-zA-Z0-9.]/g, '_') || 'giay';
-                const fileName = `IG_Size_${rawSize}_1080x1080.png`;
-                const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+                const pricing = getPricingInfo(normalizedSize);
+                const numericPrice = parseNumericPriceFromText(priceTextInput.value, pricing.numPrice);
+                const ogHtml = uploadBtn.innerHTML;
 
-                canvas.toBlob(async (blob) => {
-                    if (!blob) return;
+                uploadBtn.disabled = true;
+                uploadBtn.innerHTML = `<i data-lucide="loader" class="w-5 h-5 animate-spin"></i><span>Đang up ảnh lên web...</span>`;
+                lucide.createIcons();
+                showGlobalLoading('Đang tải ảnh lên kệ web...');
 
-                    const file = new File([blob], fileName, { type: 'image/png' });
-                    if (isMobile && navigator.canShare && navigator.canShare({ files: [file] })) {
-                        try {
-                            await navigator.share({ files: [file], title: fileName });
-                            showToast('Đã lưu / chia sẻ ảnh thành công!', 'success');
-                            return;
-                        } catch (err) {}
+                try {
+                    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+                    if (!blob) throw new Error('Không xuất được file ảnh từ khung vẽ.');
+
+                    const formData = new FormData();
+                    const fileName = `bx_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.jpg`;
+                    formData.append("file", blob);
+                    formData.append("fileName", fileName);
+                    formData.append("folder", "/bexiu_shoes");
+
+                    const headers = {};
+                    if (window.crypto && window.crypto.subtle) {
+                        const auth = await generateIKAuth();
+                        formData.append("publicKey", IK_PUBLIC_KEY);
+                        formData.append("signature", auth.signature);
+                        formData.append("expire", auth.expire);
+                        formData.append("token", auth.token);
+                    } else {
+                        headers["Authorization"] = "Basic " + btoa(IK_PRIVATE_KEY + ":");
                     }
 
-                    const blobUrl = URL.createObjectURL(blob);
+                    const res = await fetch("https://upload.imagekit.io/api/v1/files/upload", {
+                        method: "POST",
+                        headers,
+                        body: formData
+                    });
 
-                    if (isMobile) {
-                        exportedPreviewImg.src = blobUrl;
-                        mobileModal.classList.remove('hidden');
-                        return;
-                    }
+                    if (!res.ok) throw new Error('ImageKit từ chối tải ảnh.');
+                    const ikData = await res.json();
 
-                    const link = document.createElement('a');
-                    link.download = fileName;
-                    link.href = blobUrl;
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-                    setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
-                    showToast('Đã tải ảnh PNG chuẩn IG 1080×1080px!', 'success');
-                }, 'image/png');
-            }
+                    const { addDoc, collection, serverTimestamp } = window.adminFs;
+                    await addDoc(collection(window.adminDb, ADMIN_SHOES_COLLECTION), {
+                        size: normalizedSize,
+                        sizes: [normalizedSize], // Đồng bộ mảng sizes cho tiemgiaybexiu.html
+                        price: numericPrice,
+                        imageUrl: ikData.url,
+                        ikFileId: ikData.fileId,
+                        hasOverlay: true, // Đánh dấu ảnh đã gắn sẵn khung Size/Giá để Tab 3 không đóng dấu đè lần 2
+                        status: 'available',
+                        createdAt: serverTimestamp()
+                    });
 
-            downloadBtn.addEventListener('click', () => {
-                exportAndSaveImage();
+                    showToast(`Đã đăng giày Size ${normalizedSize} lên web & Album!`, 'success');
+
+                    state.img = null;
+                    state.isDragging = false;
+                    pinchStartDist = 0;
+                    imageUpload.value = '';
+                    emptyState.classList.remove('hidden');
+                    clearImgBtn.classList.add('hidden');
+                    renderCanvas();
+                } catch (err) {
+                    console.error(err);
+                    showDialogAlert('Lỗi đăng ảnh: ' + err.message);
+                } finally {
+                    uploadBtn.disabled = false;
+                    uploadBtn.innerHTML = ogHtml;
+                    hideGlobalLoading();
+                    lucide.createIcons();
+                }
             });
 
             updatePricingAndRender();
+        }
+
+        // ============================================================
+        // TAB 3: ALBUM THEO SIZE (TẢI VỀ / SỬA / XÓA)
+        // ============================================================
+        window.initAdminAlbum = function() {
+            if (albumSubscribed || !window.adminDb || !window.adminFs) return;
+            albumSubscribed = true;
+
+            const container = document.getElementById('adminProductList');
+            const { collection, onSnapshot } = window.adminFs;
+            onSnapshot(collection(window.adminDb, ADMIN_SHOES_COLLECTION), (snapshot) => {
+                allProductsRaw = [];
+                snapshot.forEach((docSnap) => {
+                    const data = docSnap.data() || {};
+                    if (data.isSold !== true && data.status !== 'sold') {
+                        const img = data.imageUrl || (Array.isArray(data.images) && data.images.length > 0 ? data.images[0] : '');
+                        if (img) {
+                            allProductsRaw.push({ id: docSnap.id, ...data, img });
+                        }
+                    }
+                });
+                allProductsRaw.sort((a, b) => parseTimestamp(b.createdAt) - parseTimestamp(a.createdAt));
+                loadInventory();
+            }, (error) => {
+                albumSubscribed = false;
+                console.error("Lỗi tải album:", error);
+                if (error?.code === 'permission-denied' && container) {
+                    container.innerHTML = `
+                        <div class="col-span-full py-12 px-4 text-center text-slate-600 bg-white rounded-2xl border border-slate-200 space-y-2">
+                            <p class="text-sm font-bold text-slate-800">Kho mới đang tạm khóa quyền đọc/ghi trên Firebase</p>
+                            <p class="text-xs text-slate-500">Vui lòng mở Firestore Rules cho collection <code class="bg-slate-100 px-1.5 py-0.5 rounded font-semibold">${escapeHtml(ADMIN_SHOES_COLLECTION)}</code> trong dự án <b>tiemgiaybexiu2</b>.</p>
+                            <button type="button" id="retry-album-btn" class="mt-2 px-4 py-2 bg-indigo-600 text-white text-xs font-bold rounded-xl hover:bg-indigo-700 transition">Thử kết nối lại</button>
+                        </div>
+                    `;
+                    const retryBtn = document.getElementById('retry-album-btn');
+                    if (retryBtn) {
+                        retryBtn.addEventListener('click', () => {
+                            container.innerHTML = `
+                                <div class="col-span-full py-16 text-center text-slate-400 bg-white rounded-2xl border border-slate-200">
+                                    <i data-lucide="loader" class="w-8 h-8 mx-auto mb-2 animate-spin opacity-60"></i>
+                                    <p class="text-sm font-bold">Đang tải album kho hàng...</p>
+                                </div>
+                            `;
+                            lucide.createIcons();
+                            window.initAdminAlbum();
+                        });
+                    }
+                    return;
+                }
+                showToast("Lỗi tải kho hàng: " + error.message, "danger");
+            });
+        };
+
+        function loadInventory() {
+            const container = document.getElementById('adminProductList');
+            const filterSelect = document.getElementById('filterInventorySize');
+            if (!container || !filterSelect) return;
+
+            const filterSize = filterSelect.value || 'ALL';
+            container.innerHTML = '';
+
+            const displayProducts = filterSize === 'ALL'
+                ? allProductsRaw
+                : allProductsRaw.filter(p => normalizeShoeSize(p.size).toLowerCase() === filterSize.toLowerCase());
+
+            document.getElementById('countAvailable').innerText = displayProducts.length;
+
+            if (displayProducts.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full py-16 text-center text-slate-400 bg-white rounded-2xl border border-slate-200">
+                        <i data-lucide="image-off" class="w-10 h-10 mx-auto mb-2 opacity-40"></i>
+                        <p class="text-sm font-bold">Chưa có ảnh giày ở mục này</p>
+                    </div>
+                `;
+                updateSelectedCount();
+                lucide.createIcons();
+                return;
+            }
+
+            const fragment = document.createDocumentFragment();
+
+            displayProducts.forEach((p) => {
+                const displaySize = String(p.size || '');
+                const displayPrice = Number(p.price) || 0;
+                const safeFileSize = displaySize.replace(/[^a-zA-Z0-9._-]/g, '_');
+                const fileName = `Giay_BeXiu_Size${safeFileSize}_${p.id}.jpg`;
+
+                const card = document.createElement('div');
+                card.className = 'bg-white border border-slate-200 rounded-2xl p-2 text-center shadow-sm flex flex-col justify-between relative group';
+
+                // Checkbox chọn hàng loạt
+                const cbWrap = document.createElement('div');
+                cbWrap.className = 'absolute top-3 left-3 z-10';
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.className = 'bulk-cb bg-white border-2 shadow rounded';
+                cb.value = p.id;
+                cb.addEventListener('change', updateSelectedCount);
+                cbWrap.appendChild(cb);
+
+                // Nút tải ảnh (không đóng dấu đè nếu ảnh đã có khung từ Tab 2)
+                const dlBtn = document.createElement('button');
+                dlBtn.type = 'button';
+                dlBtn.className = 'absolute top-3 right-3 z-10 bg-white/95 text-blue-600 hover:bg-blue-600 hover:text-white w-8 h-8 rounded-full flex items-center justify-center shadow-md border border-slate-200 transition active:scale-90';
+                dlBtn.title = p.hasOverlay ? 'Tải ảnh về (đã gắn Size/Giá)' : 'Tải ảnh về có Watermark';
+                dlBtn.innerHTML = '<i data-lucide="download" class="w-4 h-4"></i>';
+                dlBtn.addEventListener('click', async () => {
+                    dlBtn.disabled = true;
+                    await downloadImageWithWatermark(p.img, displaySize, displayPrice, fileName, Boolean(p.hasOverlay));
+                    dlBtn.disabled = false;
+                });
+
+                // Ảnh & nhãn thông tin
+                const topBox = document.createElement('div');
+                const imgBox = document.createElement('div');
+                imgBox.className = 'w-full aspect-square bg-slate-50 rounded-xl overflow-hidden mb-2 relative cursor-pointer';
+                imgBox.addEventListener('click', () => window.open(p.img, '_blank'));
+
+                const img = document.createElement('img');
+                img.src = p.img;
+                img.loading = 'lazy';
+                img.decoding = 'async';
+                img.className = 'w-full h-full object-cover';
+                img.alt = `Giày Size ${displaySize}`;
+                imgBox.appendChild(img);
+
+                const info = document.createElement('div');
+                info.className = 'text-[11px] font-extrabold text-indigo-600 bg-indigo-50 py-1 px-1.5 rounded-lg border border-indigo-100 truncate';
+                info.textContent = `Size ${displaySize} • ${displayPrice.toLocaleString('vi-VN')}đ`;
+
+                topBox.appendChild(imgBox);
+                topBox.appendChild(info);
+
+                // Nút sửa & xóa
+                const actions = document.createElement('div');
+                actions.className = 'flex items-center gap-1.5 mt-2.5';
+
+                const editBtn = document.createElement('button');
+                editBtn.type = 'button';
+                editBtn.className = 'flex-1 text-[11px] bg-slate-100 text-slate-700 hover:bg-slate-200 py-2 rounded-lg font-bold transition flex items-center justify-center gap-1';
+                editBtn.innerHTML = '<i data-lucide="pencil" class="w-3 h-3"></i> Sửa';
+                editBtn.addEventListener('click', () => openEditModal(p.id, displaySize, displayPrice));
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'flex-1 text-[11px] bg-red-50 text-red-600 hover:bg-red-100 py-2 rounded-lg font-bold transition flex items-center justify-center gap-1';
+                delBtn.innerHTML = '<i data-lucide="trash-2" class="w-3 h-3"></i> Xóa';
+                delBtn.addEventListener('click', () => deleteProduct(p.id));
+
+                actions.appendChild(editBtn);
+                actions.appendChild(delBtn);
+
+                card.appendChild(cbWrap);
+                card.appendChild(dlBtn);
+                card.appendChild(topBox);
+                card.appendChild(actions);
+                fragment.appendChild(card);
+            });
+
+            container.appendChild(fragment);
+            updateSelectedCount();
+            lucide.createIcons();
+        }
+
+        function triggerBlobDownload(blob, fileName) {
+            const blobUrl = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = blobUrl;
+            link.download = fileName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            // Hoãn thu hồi blob URL để Safari/iOS không hủy lượt tải sớm
+            setTimeout(() => window.URL.revokeObjectURL(blobUrl), 5000);
+        }
+
+        async function downloadImageWithWatermark(url, size, price, fileName, hasOverlay = false) {
+            try {
+                const fetchUrl = url.includes('ik.imagekit.io') ? (url.split('?')[0] + "?tr=f-jpg,q-95") : url;
+
+                if (hasOverlay) {
+                    const res = await fetch(fetchUrl, { mode: 'cors' });
+                    if (!res.ok) throw new Error('Không tải được ảnh gốc');
+                    const blob = await res.blob();
+                    if (!blob) throw new Error('Dữ liệu ảnh trống');
+                    triggerBlobDownload(blob, fileName);
+                    return true;
+                }
+
+                const img = new Image();
+                img.crossOrigin = "anonymous";
+                img.src = fetchUrl;
+
+                await new Promise((resolve, reject) => {
+                    img.onload = resolve;
+                    img.onerror = reject;
+                });
+
+                const canvas = document.createElement('canvas');
+                canvas.width = img.width;
+                canvas.height = img.height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0);
+
+                const mainText = `Size ${size} - ${Number(price).toLocaleString('vi-VN')}đ`;
+                const subText = "✓ GIÀY CHÍNH HÃNG";
+
+                let fontSize = Math.max(50, Math.floor(canvas.width / 11));
+                let subFontSize = Math.max(24, Math.floor(fontSize * 0.44));
+                const maxBoxWidth = canvas.width * 0.86;
+
+                while (fontSize > 30) {
+                    ctx.font = `800 ${fontSize}px Inter, Arial, sans-serif`;
+                    const mainW = ctx.measureText(mainText).width;
+                    ctx.font = `700 ${subFontSize}px Inter, Arial, sans-serif`;
+                    const subW = ctx.measureText(subText).width;
+                    if (Math.max(mainW, subW) + fontSize * 1.4 <= maxBoxWidth) break;
+                    fontSize -= 2;
+                    subFontSize = Math.max(22, Math.floor(fontSize * 0.44));
+                }
+
+                ctx.font = `800 ${fontSize}px Inter, Arial, sans-serif`;
+                const mainWidth = ctx.measureText(mainText).width;
+                ctx.font = `700 ${subFontSize}px Inter, Arial, sans-serif`;
+                const subWidth = ctx.measureText(subText).width;
+
+                const paddingX = fontSize * 0.7;
+                const paddingY = fontSize * 0.36;
+                const lineGap = fontSize * 0.28;
+
+                const boxWidth = Math.max(mainWidth, subWidth) + paddingX * 2;
+                const boxHeight = fontSize + lineGap + subFontSize + paddingY * 2;
+                const x = (canvas.width - boxWidth) / 2;
+                const y = Math.max(canvas.height * 0.04, (canvas.height / 9) * 1.5 - boxHeight / 2);
+
+                ctx.fillStyle = "rgba(28, 28, 28, 0.88)";
+                const radius = Math.floor(fontSize * 0.26);
+                ctx.beginPath();
+                ctx.moveTo(x + radius, y);
+                ctx.lineTo(x + boxWidth - radius, y);
+                ctx.quadraticCurveTo(x + boxWidth, y, x + boxWidth, y + radius);
+                ctx.lineTo(x + boxWidth, y + boxHeight - radius);
+                ctx.quadraticCurveTo(x + boxWidth, y + boxHeight, x + boxWidth - radius, y + boxHeight);
+                ctx.lineTo(x + radius, y + boxHeight);
+                ctx.quadraticCurveTo(x, y + boxHeight, x, y + boxHeight - radius);
+                ctx.lineTo(x, y + radius);
+                ctx.quadraticCurveTo(x, y, x + radius, y);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.strokeStyle = "rgba(251, 191, 36, 0.5)";
+                ctx.lineWidth = Math.max(2, Math.floor(canvas.width / 550));
+                ctx.stroke();
+
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.font = `800 ${fontSize}px Inter, Arial, sans-serif`;
+                ctx.fillStyle = "#ffffff";
+                ctx.fillText(mainText, x + boxWidth / 2, y + paddingY + fontSize * 0.52);
+
+                ctx.font = `700 ${subFontSize}px Inter, Arial, sans-serif`;
+                ctx.fillStyle = "#fbbf24";
+                ctx.fillText(subText, x + boxWidth / 2, y + paddingY + fontSize + lineGap + subFontSize * 0.5);
+
+                const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.95));
+                if (!blob) throw new Error('Không xuất được file ảnh.');
+                triggerBlobDownload(blob, fileName);
+                return true;
+            } catch (error) {
+                console.error("Lỗi khi tải ảnh:", error);
+                window.open(url, '_blank');
+                return false;
+            }
+        }
+
+        async function downloadSelectedBulk() {
+            const checkedBoxes = document.querySelectorAll('.bulk-cb:checked');
+            if (checkedBoxes.length === 0) return showDialogAlert('Chưa chọn ảnh nào để tải!');
+
+            showGlobalLoading(`Đang chuẩn bị tải ${checkedBoxes.length} ảnh...`);
+            let okCount = 0;
+            let failCount = 0;
+            for (let i = 0; i < checkedBoxes.length; i++) {
+                const id = checkedBoxes[i].value;
+                const p = allProductsRaw.find(x => x.id === id);
+                if (p) {
+                    const safeFileSize = String(p.size || '').replace(/[^a-zA-Z0-9._-]/g, '_');
+                    const ok = await downloadImageWithWatermark(
+                        p.img,
+                        p.size,
+                        p.price,
+                        `Giay_BeXiu_Size${safeFileSize}_${p.id}.jpg`,
+                        Boolean(p.hasOverlay)
+                    );
+                    if (ok) okCount++;
+                    else failCount++;
+                    document.getElementById('global-loading-text').innerText = `Đang tải: ${okCount + failCount} / ${checkedBoxes.length} ảnh...`;
+                    await new Promise(r => setTimeout(r, 300));
+                }
+            }
+            hideGlobalLoading();
+            document.querySelectorAll('.bulk-cb').forEach(cb => cb.checked = false);
+            updateSelectedCount();
+            if (failCount > 0) {
+                showToast(`Đã tải ${okCount} ảnh (${failCount} ảnh mở tab mới do CORS)!`, 'warning');
+            } else {
+                showToast(`Đã tải xong ${okCount} ảnh!`, 'success');
+            }
+        }
+
+        function updateSelectedCount() {
+            const checkboxes = document.querySelectorAll('.bulk-cb');
+            const count = document.querySelectorAll('.bulk-cb:checked').length;
+            document.getElementById('deleteCount').innerText = count;
+            document.getElementById('downloadCount').innerText = count;
+            const selectAllLabel = document.getElementById('selectAllLabel');
+            if (selectAllLabel) {
+                selectAllLabel.textContent = (checkboxes.length > 0 && count === checkboxes.length)
+                    ? 'Bỏ chọn tất cả'
+                    : 'Chọn tất cả';
+            }
+        }
+
+        function selectAllBulk() {
+            const checkboxes = document.querySelectorAll('.bulk-cb');
+            if (checkboxes.length === 0) return;
+            const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+            checkboxes.forEach(cb => cb.checked = !allChecked);
+            updateSelectedCount();
+        }
+
+        async function deleteIKFile(fileId) {
+            if (!fileId) return;
+            try {
+                await fetch(`https://api.imagekit.io/v1/files/${fileId}`, {
+                    method: "DELETE",
+                    headers: { "Authorization": "Basic " + btoa(IK_PRIVATE_KEY + ":") }
+                });
+            } catch (e) {
+                console.log("Bỏ qua lỗi xóa IK");
+            }
+        }
+
+        function deleteProduct(id) {
+            showDialogConfirm('Chắc chắn xóa đôi này khỏi kho?', async () => {
+                if (!window.adminDb || !window.adminFs) {
+                    return showDialogAlert('Hệ thống kho hàng chưa sẵn sàng. Vui lòng thử lại!');
+                }
+                try {
+                    const { deleteDoc, doc } = window.adminFs;
+                    const p = allProductsRaw.find(x => x.id === id);
+                    if (p && p.ikFileId) deleteIKFile(p.ikFileId).catch(() => {});
+                    await deleteDoc(doc(window.adminDb, ADMIN_SHOES_COLLECTION, id));
+                    showToast('Đã xóa đôi giày khỏi kho!', 'success');
+                } catch (error) {
+                    showDialogAlert("Lỗi xóa: " + error.message);
+                }
+            });
+        }
+
+        async function deleteSelectedBulk() {
+            const checkedBoxes = document.querySelectorAll('.bulk-cb:checked');
+            if (checkedBoxes.length === 0) return showDialogAlert('Chưa chọn ảnh nào!');
+            if (!window.adminDb || !window.adminFs) return showDialogAlert('Hệ thống kho hàng chưa sẵn sàng!');
+
+            showDialogConfirm(`XÓA VĨNH VIỄN ${checkedBoxes.length} đôi giày (bao gồm cả ảnh)?`, async () => {
+                showGlobalLoading(`Đang xóa ${checkedBoxes.length} sản phẩm...`);
+                try {
+                    const { deleteDoc, doc } = window.adminFs;
+                    let count = 0;
+                    for (let i = 0; i < checkedBoxes.length; i++) {
+                        const id = checkedBoxes[i].value;
+                        const p = allProductsRaw.find(x => x.id === id);
+                        if (p && p.ikFileId) deleteIKFile(p.ikFileId).catch(() => {});
+                        await deleteDoc(doc(window.adminDb, ADMIN_SHOES_COLLECTION, id));
+                        count++;
+                        document.getElementById('global-loading-text').innerText = `Đang xóa: ${count} / ${checkedBoxes.length} đôi...`;
+                    }
+                    showToast(`Đã xóa ${checkedBoxes.length} sản phẩm!`, 'success');
+                    document.querySelectorAll('.bulk-cb').forEach(cb => cb.checked = false);
+                    updateSelectedCount();
+                } catch (error) {
+                    showDialogAlert("Lỗi xóa: " + error.message);
+                } finally {
+                    hideGlobalLoading();
+                }
+            });
+        }
+
+        function nukeEverything() {
+            if (allProductsRaw.length === 0) return showDialogAlert("Kho đang trống, không có gì để xóa!");
+            if (!window.adminDb || !window.adminFs) return showDialogAlert('Hệ thống kho hàng chưa sẵn sàng!');
+            showDialogConfirm(`⚠️ XÓA VĨNH VIỄN TOÀN BỘ ${allProductsRaw.length} ĐÔI GIÀY?\nHành động này không thể hoàn tác!`, async () => {
+                showGlobalLoading(`Đang dọn dẹp ${allProductsRaw.length} sản phẩm...`);
+                try {
+                    const { deleteDoc, doc } = window.adminFs;
+                    let count = 0;
+                    const total = allProductsRaw.length;
+                    for (const p of allProductsRaw) {
+                        if (p.ikFileId) deleteIKFile(p.ikFileId).catch(() => {});
+                        await deleteDoc(doc(window.adminDb, ADMIN_SHOES_COLLECTION, p.id));
+                        count++;
+                        document.getElementById('global-loading-text').innerText = `Đang dọn dẹp: ${count} / ${total} đôi...`;
+                    }
+                    showToast('Đã làm sạch toàn bộ kho hàng!', 'success');
+                    updateSelectedCount();
+                } catch (error) {
+                    showDialogAlert("Lỗi hệ thống khi xóa: " + error.message);
+                } finally {
+                    hideGlobalLoading();
+                }
+            });
+        }
+
+        function openEditModal(id, size, price) {
+            document.getElementById('edit-id').value = id;
+            document.getElementById('edit-size').value = size;
+            document.getElementById('edit-price').value = price;
+            document.getElementById('editModal').classList.remove('hidden');
+        }
+        function closeEditModal() {
+            document.getElementById('editModal').classList.add('hidden');
+        }
+        async function saveEdit() {
+            const id = document.getElementById('edit-id').value;
+            const size = normalizeShoeSize(document.getElementById('edit-size').value);
+            const price = Number(document.getElementById('edit-price').value);
+            if (!size || Number.isNaN(price) || price <= 0) {
+                return showDialogAlert('Vui lòng nhập Size hợp lệ và Giá lớn hơn 0!');
+            }
+            if (!window.adminDb || !window.adminFs) {
+                return showDialogAlert('Hệ thống kho hàng chưa sẵn sàng!');
+            }
+            try {
+                const { updateDoc, doc } = window.adminFs;
+                await updateDoc(doc(window.adminDb, ADMIN_SHOES_COLLECTION, id), { size, sizes: [size], price });
+                closeEditModal();
+                showToast('Đã cập nhật thông tin giày!', 'success');
+            } catch (error) {
+                showDialogAlert('Lỗi: ' + error.message);
+            }
         }
     </script>
 </body>
